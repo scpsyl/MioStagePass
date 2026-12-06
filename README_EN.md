@@ -1,89 +1,107 @@
-**Language / 语言 / 言語**: [简体中文](README.md) | **English** | [日本語](README_JA.md)
+<div align="center">
+  <img src="assets/icon.png" width="116" height="116" alt="MioStagePass Logo" />
+  <h1>MioStagePass</h1>
+  <p><b>All-Scene Sandbox Pass & Clean 100% Gallery Toolkit for <i>A Simple Life with My Unobtrusive Sister</i></b></p>
+
+  <p>
+    <a href="https://github.com/scpsyl/MioStagePass/releases/latest"><img src="https://img.shields.io/github/v/release/scpsyl/MioStagePass?style=flat-square&color=8a63d2&label=Release" alt="Release" /></a>
+    <img src="https://img.shields.io/badge/Game-v1.5.0%20~%201.5.2%2B-ff8fb8?style=flat-square" alt="Supported Game Versions" />
+    <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20Android-4ac29b?style=flat-square" alt="Platform" />
+    <img src="https://img.shields.io/badge/I18N-EN%20%7C%20JP%20%7C%20CN%20%2B14-e8b357?style=flat-square" alt="Languages" />
+    <a href="LICENSE"><img src="https://img.shields.io/github/license/scpsyl/MioStagePass?style=flat-square&color=5b78c7" alt="License" /></a>
+  </p>
+
+  <p>
+    <a href="README.md">简体中文</a> · <b>English</b> · <a href="README_JA.md">日本語</a> · <a href="EVENTS_EN.md">📖 102-Scene Reference</a> · <a href="https://github.com/scpsyl/MioStagePass/releases/latest">📦 Download Latest Release</a>
+  </p>
+
+  <br />
+  <img src="assets/demo.gif" width="880" alt="MioStagePass Interactive Demo" />
+  <p><sub>▲ Live Panel Demo: 102 Standalone Sandbox Scenes · Instant EN/JP/CN Switch · Cross-Language Search · Stream-Safe Mosaic</sub></p>
+</div>
 
 ---
 
-# MioStagePass v2.1 — All-Scene Sandbox Pass & 100% Gallery Plugin for *A Simple Life with My Unobtrusive Sister*
-
+> [!IMPORTANT]
 > **Copyright & Fair-Use Compliance Notice**  
-> This repository contains **pure JavaScript plugin code and installer scripts ONLY**. It **does NOT include or distribute any copyrighted game binaries, save files, images, audio, or commercial assets**. *A Simple Life with My Unobtrusive Sister (存在感薄い妹との簡単生活)* is a commercial game by Shiroin / Gyakuryu Chakai — please purchase an official copy via DLsite, itch.io, Steam, or Ci-en and apply this plugin to your own local installation.
+> This repository distributes **ONLY original JavaScript plugin code, installer scripts, and documentation (MIT License)**. It **does NOT contain or redistribute any copyrighted game binaries, save files, artwork, or audio**. *A Simple Life with My Unobtrusive Sister (存在感薄い妹との簡単生活)* is a commercial game by Shiroin / Gyakuryu Chakai — please purchase an official copy on DLsite, itch.io, Steam, or Ci-en and apply this plugin locally.
 
 ---
 
-## 1. Supported Game Versions & Multilingual Support
+## ✨ Highlights
 
-### Verified Game Versions
-| Platform | Verified Versions | Notes |
-| --- | --- | --- |
-| **Windows PC** | `ver 1.5.0` – `1.5.2+rev.2` | All 102 scene entries, 96/96 gallery unlock, and 61 top-right Recall buttons verified in-engine. |
-| **Android APK** | `ver 1.5.0` / `1.5.1+rev.1` (itch APK) & hot-updated `1.5.2+` | 100% compatible with all 102 scenes & assets. Automatically adapts gallery count (`90/90` on `1.5.0/1.5.1`, `96/96` on `1.5.2+`). |
-
-*Note: Requires the native `Shiroin_RecallStage` and `Shiroin_SceneGalleryA` architecture introduced in `ver 1.5.x`. Legacy `1.4.x` and older versions are not supported.*
-
-### Built-In Multilingual Support (EN / JP / CN + All 14 Official Locales)
-- **Single-File Automatic Detection**: Reads your in-game language setting (`ConfigManager.language`) automatically:
-  - **English (`EN`)**: Full English UI and handcrafted English titles & route descriptions for all 102 scenes.
-  - **Japanese (`JP`)**: Full native Japanese UI and scene descriptions.
-  - **Simplified & Traditional Chinese (`CN` / `TW`)**: Full Chinese UI and scene descriptions.
-  - **Other Official Game Languages (`KR`, `RU`, `ES`, `FR`, `PT-BR`, `VN`, `ID`, `TH`, `UA`, `IT`)**: Displays clean English UI while automatically prepending your language's official localized gallery card title from the game database!
-- **One-Click In-Panel Switcher & Cross-Language Search**: Click `🌐 Auto / ZH / JA / EN` on the top bar anytime to switch UI language on the fly. The search bar matches across English, Japanese, and Chinese keywords simultaneously.
-
-### How Future Game Updates (`1.5.3` / `1.6.x`) Are Handled
-- **In-Game Auto-Updates**:
-  - **PC**: If an in-game update overwrites `plugins.js`, simply run `install_scenejump.bat` again (takes 1 second).
-  - **Android**: Following the recommended **`index.html` hook method** below keeps the plugin active **even after running in-game online hot-updates** on your phone!
-- **Crash-Safe Forward Compatibility**: Every custom scene checks event existence and catches structure changes — if a future game patch renumbers an old map event, SceneJump shows a gentle notice and safely restores your original map without ever crashing or corrupting saves.
+| Feature | What It Does |
+| :--- | :--- |
+| 🎫 **Zero Save Dependency** | Works immediately on any existing save or **1 second after starting a New Game** — no external save replacement required. |
+| 🎭 **102 Sandbox Scenes** | Covers all 13 official recalls + 46 remaining gallery scenes + 28 hidden non-gallery daily/special routes. Runs inside an isolated `RecallStage` world with all prerequisites pre-configured and **restores 100% of your original progress on exit**. |
+| 🏆 **Clean Gallery (No `ZAKO`)** | Unlocks all Home Gallery cards (incl. 5 hidden placeholders & all CG layer variants), 35 Abyss Polaroids, and Fallen Church **without triggering the official cheat code's permanent `ZAKO` flag**, while enabling top-right **Recall** buttons on all static CG cards. |
+| 🌐 **EN / JP / CN + 14 Locales** | Single-file auto-detection via `ConfigManager.language`, live `🌐 Auto / ZH / JA / EN` switcher, automatic localized gallery title sync across all 14 official game languages, and **cross-language search** (`onigiri` / `おにぎり` / `饭团`). |
+| 📱 **Desktop & Android Ready** | Press `F10` / `Ctrl+J` on PC, or use the **draggable, position-saving `✦ Scene Jump` touch capsule** and **3-finger tap gesture** on Android with compact landscape styling. |
+| 🛡️ **Crash & Stream Protection** | Blocks internal `autosave` inside recalls (protecting Slot 0), prevents invalid Map 0 / Map 1 crash transfers, and includes a one-click **`🛡️ Stream Safe`** mosaic toggle. |
 
 ---
 
-## 2. Key Features
+## 🖼️ Interface Showcase
 
-1. **Zero Save-File Dependency**: Works immediately on a brand-new install (even 1 second after clicking *New Game*) or on any existing save file.
-2. **102 Standalone Sandbox Scenes**: Includes **6 category tabs** and **live keyword search**, covering all 13 official recalls + all 46 remaining gallery scenes + 28 hidden non-gallery SLG daily/special events & route variants. Every scene automatically pre-configures time, stats, skills, and required items in a temporary `RecallStage` world and **restores your exact original map & save state upon exit**.
-3. **Clean 100% Gallery & Polaroid Unlock (No "ZAKO" Cheater Flag)**: Unlocks all Home Gallery entries (including unblocking the hidden placeholder entries & all static CG variants), all 35 Abyss Polaroids, and Fallen Church (`#480` Nun Mio, with 2nd-visit habit-strip option ready) **without triggering the official cheat code's permanent `ZAKO` status**. Also enables the top-right **Recall** button on every static CG viewer page!
-4. **Native Android Touch Support**: Automatically renders a **draggable, position-saving `✦ Scene Jump` floating capsule** on Android (`Utils.isMobileDevice()`), supports a **3-finger tap gesture** anywhere on screen, and adapts cleanly to compact landscape phone screens.
-5. **Safety & Stream-Safe Mode**: Blocks internal event `autosave` calls while inside RecallStage (protecting Autosave Slot 0), prevents crash transfers to Map 0 / Map 1, and includes a one-click **`🛡️ Stream Safe`** mosaic toggle.
+### 1. Native Multilingual UI (English / Japanese / Chinese + 14 Official Locales)
+<div align="center">
+  <img src="assets/preview-i18n.png" width="100%" alt="Multilingual UI Preview" />
+</div>
+
+### 2. Android Touch Capsule, 3-Finger Tap & Compact Landscape Layout
+<div align="center">
+  <img src="assets/preview-android.png" width="100%" alt="Android Mobile Preview" />
+</div>
 
 ---
 
-## 3. Installation Guide (Bring Your Own Official Game)
+## 🚀 Quick Start (Bring Your Own Official Game)
 
 ### Option A: Windows PC (1-Click Installer)
 
-1. Place the `MioStagePass` folder inside your game's root directory (next to `Game.exe` and the `bin` folder).
-2. Double-click **`install_scenejump.bat`** (automatically locates `plugins.js` and backs up the original as `plugins.js.bak_scenejump`).
-3. Launch `Game.exe`, enter any map (Load Game or New Game), and press **`F10`** (or **`Ctrl+J`**).
-4. To uninstall cleanly, double-click **`uninstall_scenejump.bat`**.
+1. Download **`MioStagePass-v2.1.0.zip`** from [Releases](https://github.com/scpsyl/MioStagePass/releases/latest) and place the extracted `MioStagePass` folder in your game root (next to `Game.exe` and `bin`).
+2. Double-click **`install_scenejump.bat`** (automatically backs up `plugins.js` and injects the plugin).
+3. Launch `Game.exe`, enter any map, and press **`F10`** (or **`Ctrl+J`**).
+4. *Clean Uninstall*: Double-click **`uninstall_scenejump.bat`** anytime to restore original files.
 
-### Option B: Official Android `.apk` (DIY Injection via MT Manager / APK Editor)
+### Option B: Official Android `.apk` (1-Minute Setup via MT Manager)
 
-> **Important**: Re-signing an APK changes its signature. If you already have an existing install with progress on your phone, **back up your saves first using the game's built-in Cloud Save or Export Save feature**, then uninstall the old app before installing your re-signed APK.
+> [!WARNING]
+> Re-signing an APK changes its signature. If you have an existing install with progress on your phone, **back up your saves first via the game's built-in Cloud Save or Export Save**, then uninstall the old app before installing your re-signed APK.
 
-Recommended **`index.html` Hook Method** (simplest edit on mobile, zero JSON comma risk, and **survives in-game online hot-updates**):
+Recommended **`index.html` Hook Method** (zero JSON comma risk and **survives in-game online hot-updates**):
 
-1. Open **MT Manager** (or APK Editor Studio on PC) and open your official `.apk` file in **View** mode.
-2. Navigate to **`assets/www/js/plugins/`** and add **`MTool_SceneJump.js`** into that folder.
-3. Go back to **`assets/www/`**, open **`index.html`** (~16 lines), and add one line right below `<script type="text/javascript" src="js/main.js"></script>`:
+1. Open your official `.apk` in **MT Manager** (or APK Editor Studio on PC) in **View** mode.
+2. Navigate to **`assets/www/js/plugins/`** and add **`MTool_SceneJump.js`**.
+3. Open **`assets/www/index.html`** and add one line right below `<script type="text/javascript" src="js/main.js"></script>`:
    ```html
    <script type="text/javascript" src="js/plugins/MTool_SceneJump.js"></script>
    ```
-4. Save, check **Auto-Sign**, and install the resulting `.apk`.
-5. Once in-game on any map, tap the draggable **`✦ Scene Jump`** button in the top-right corner (or **tap with 3 fingers simultaneously**) to open the panel!
+4. Save with **Auto-Sign** enabled and install. In-game, tap the **`✦ Scene Jump`** floating button (or **3-finger tap anywhere**) to open the panel!
 
-### Option C: Steam Deck / Linux / macOS / JoiPlay (Manual 2-Step Setup)
+<details>
+<summary><b>💻 Option C: Steam Deck / Linux / macOS / JoiPlay Manual 2-Step Setup (Click to expand)</b></summary>
 
 1. Copy `MTool_SceneJump.js` into `bin/www/js/plugins/` (or `www/js/plugins/`).
-2. Open `bin/www/js/plugins.js` in a UTF-8 text editor and insert the following line right before the closing `];` at the bottom of the file:
+2. Open `bin/www/js/plugins.js` (UTF-8 without BOM) and insert right before the closing `];`:
    ```json
-   ,{"name":"MTool_SceneJump","status":true,"description":"[v2.1] All-Scene Jump & Full Gallery (CN/JP/EN)","parameters":{}}
+   ,{"name":"MTool_SceneJump","status":true,"description":"[MioStagePass v2.1] All-Scene Sandbox Pass & Full Gallery (CN/JP/EN)","parameters":{}}
    ```
+</details>
 
 ---
 
-## 4. Repository Contents
+## 📌 Supported Versions & Future Updates
 
-- `MTool_SceneJump.js` — Standalone plugin (zero external dependencies, CN/JP/EN + 14-locale auto-sync, PC & Android ready)
-- `install_scenejump.bat` / `uninstall_scenejump.bat` — Locale-safe ASCII Windows installer & uninstaller
-- `install_scenejump.ps1` — Auto-detecting PowerShell installer script
-- `README.md` / `README_EN.md` / `README_JA.md` — Documentation in Chinese, English, and Japanese
-- `EVENTS.md` / `EVENTS_EN.md` / `EVENTS_JA.md` — Complete 102-scene & gallery trigger reference in CN / EN / JA
-- `LICENSE` — MIT License & original game copyright compliance notice
+| Platform | Verified Versions | Update & Compatibility Notes |
+| :--- | :--- | :--- |
+| **Windows PC** | `ver 1.5.0` – `1.5.2+rev.2` | All 102 scenes, 96/96 gallery entries, and 61 top-right Recall buttons verified. Re-run `install_scenejump.bat` if a game patch overwrites `plugins.js`. |
+| **Android APK** | `ver 1.5.0` / `1.5.1+rev.1` & hot-updated `1.5.2+` | Automatically adapts gallery count (`90/90` on `1.5.0/1.5.1`, `96/96` on `1.5.2+`). Survives in-game online hot-updates when mounted via `index.html`. |
+
+*Note: Requires the `Shiroin_RecallStage` system introduced in `ver 1.5.x` (`1.4.x` is unsupported). Built-in existence guards safely return you to your map without crashing if a future update alters an event.*
+
+---
+
+## 📄 License
+
+Released under the [MIT License](LICENSE). If **MioStagePass** saved you hours of dungeon grinding, consider leaving a **Star ⭐**!
