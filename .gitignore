@@ -1,0 +1,25 @@
+# OS & Editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+.vscode/
+.idea/
+
+# Build / release archives
+dist/
+*.zip
+
+# Never commit any game files, saves, binaries, or backups
+*.rmmzsave
+*.rpgsave
+*.apk
+*.exe
+*.png_
+*.ogg_
+*.m4a_
+*.bak*
+bin/
+www/
+save/

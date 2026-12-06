@@ -1,0 +1,49 @@
+MIT License
+
+Copyright (c) 2026 scpsyl (MioStagePass Contributors)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+================================================================================
+GAME COPYRIGHT & NON-AFFILIATION COMPLIANCE NOTICE
+游戏著作权归属与非官方免责声明 / ゲーム著作権・非公式免責表記
+================================================================================
+
+[English]
+MioStagePass is an independent, fan-made open-source utility plugin containing
+ONLY original JavaScript code, installer scripts, and documentation. It does NOT
+contain, bundle, extract, or distribute any copyrighted game binaries, save
+files, images, audio, text scripts, or commercial assets.
+"A Simple Life with My Unobtrusive Sister" (存在感薄い妹との簡単生活) and all
+related characters, artwork, and game content are the intellectual property of
+Shiroin / Gyakuryu Chakai (逆流茶会). Please support the creators by purchasing
+an official copy via DLsite, itch.io, Steam, or Ci-en.
+
+[简体中文]
+MioStagePass（澪之舞台通行证）是第三方开源辅助插件项目，仓库内仅包含原创
+JavaScript 插件源码、安装脚本与说明文档，不包含、亦不分发任何原游戏本体、存档、
+立绘图片、音频或商业资源。《和存在感薄弱妹妹一起的简单生活》及其相关角色与设定版权
+归原作者 Shiroin / 逆流茶会所有，请前往官方渠道购买支持正版后在本地配合使用。
+
+[日本語]
+MioStagePass は有志による非公式オープンソース補助プラグインであり、独自に実装された
+JavaScript コード・導入スクリプト・ドキュメントのみを含みます。ゲーム本体、セーブ
+データ、画像、音声などの著作物は一切含まれておらず、再配布も行いません。
+『存在感薄い妹との簡単生活』および関連するすべての著作物の権利は逆流茶会（Shiroin 様）
+に帰属します。公式販売サイトにて正規品をご購入の上でご利用ください。
