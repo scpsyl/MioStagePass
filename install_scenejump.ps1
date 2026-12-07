@@ -1,4 +1,4 @@
-# install_scenejump.ps1 - Auto-locate game directory and install/uninstall MTool_SceneJump.js (v2.1)
+# install_scenejump.ps1 - Auto-locate game directory and install/uninstall MTool_SceneJump.js (v3.0)
 # Pure 7-bit ASCII source for 100% compatibility with Windows PowerShell 5.1 across CN / JP / EN / global locales.
 # Usage:
 #   Install:   powershell -NoProfile -ExecutionPolicy Bypass -File install_scenejump.ps1 [-GameDir "path"]
@@ -62,7 +62,7 @@ $dst     = Join-Path $www 'js\plugins\MTool_SceneJump.js'
 $src     = Join-Path $here 'MTool_SceneJump.js'
 $utf8    = New-Object System.Text.UTF8Encoding($false)
 $text    = [IO.File]::ReadAllText($plugins, $utf8)
-$entry   = '{"name":"MTool_SceneJump","status":true,"description":"[MioStagePass v2.1] All-Scene Sandbox Pass & Full Gallery (CN/JP/EN)","parameters":{}}'
+$entry   = '{"name":"MTool_SceneJump","status":true,"description":"[MioStagePass v3.0] All-Scene Sandbox Pass, Home/Abyss QoL & Clean Gallery (CN/JP/EN)","parameters":{}}'
 $pattern = ',\s*\r?\n?\{"name":"MTool_SceneJump"[^\r\n]*?\}\}'
 
 $backup = "$plugins.bak_scenejump"
@@ -90,7 +90,7 @@ $head = $text.Substring(0, $idx).TrimEnd()
 $text = $head + ",`n" + $entry + "`n" + $text.Substring($idx)
 [IO.File]::WriteAllText($plugins, $text, $utf8)
 
-Write-Host "[OK] MioStagePass v2.1 installed -> $dst" -ForegroundColor Green
+Write-Host "[OK] MioStagePass v3.0 installed -> $dst" -ForegroundColor Green
 Write-Host "  [CN] $([regex]::Unescape('\u5b89\u88c5\u6210\u529f\uff01\u8fdb\u5165\u4efb\u610f\u5730\u56fe\u540e\u6309 F10\uff08\u6216 Ctrl+J\uff09\u5373\u53ef\u6253\u5f00\u5168\u573a\u666f\u8df3\u8f6c\u4e0e\u753b\u5eca\u5168\u89e3\u9501\u9762\u677f\u3002'))" -ForegroundColor Cyan
 Write-Host "  [JA] $([regex]::Unescape('\u5c0e\u5165\u5b8c\u4e86\uff01\u30de\u30c3\u30d7\u4e0a\u3067 F10\uff08\u307e\u305f\u306f Ctrl+J\uff09\u3092\u62bc\u3059\u3068\u5168\u30b7\u30fc\u30f3\u30b8\u30e3\u30f3\u30d7\uff06\u30ae\u30e3\u30e9\u30ea\u30fc\u89e3\u653e\u304c\u958b\u304d\u307e\u3059\u3002'))" -ForegroundColor Cyan
 Write-Host "  [EN] Ready! Enter any map in-game and press F10 (or Ctrl+J) to open SceneJump & Full Gallery." -ForegroundColor Cyan

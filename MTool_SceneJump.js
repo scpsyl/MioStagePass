@@ -4,12 +4,12 @@
 //=============================================================================
 /*:
  * @target MZ
- * @plugindesc [MioStagePass v2.1] 全事件自由跳转与全图鉴通行证 / All-Scene Sandbox Pass & Full Gallery (CN/JP/EN)
+ * @plugindesc [MioStagePass v3.0] 全事件自由跳转与全图鉴通行证 / All-Scene Sandbox Pass & Full Gallery (CN/JP/EN)
  * @author scpsyl
  * @license MIT
  * @help
  * ----------------------------------------------------------------------------
- * MioStagePass v2.1 — 澪之舞台通行证 (PC & Android · CN / JP / EN + 14 Locales)
+ * MioStagePass v3.0 — 澪之舞台通行证 (PC & Android · CN / JP / EN + 14 Locales)
  * ----------------------------------------------------------------------------
  *  1. 任意地图呼出全场景通行证面板（PC 按 F10 / Ctrl+J，安卓端点击悬浮球或三指轻触）：
  *       - 支持 6 大分类筛选与中/日/英跨语种实时搜索，自动同步游戏内 14 种官方语言设置。
@@ -29,7 +29,7 @@ if (window.SceneJump && window.SceneJump.__installed) return;
 
 const SJ = window.SceneJump = window.SceneJump || {};
 SJ.__installed = true;
-SJ.version = "2.1";
+SJ.version = "3.0";
 
 function bootSceneJump(){
 //------------------------------------------------------------------------------
@@ -2663,20 +2663,631 @@ Game_Player.prototype.reserveTransfer = function(mapId, x, y, d, fadeType){
 };
 
 //------------------------------------------------------------------------------
-// UI（独立 DOM 浮层，支持分类标签页 + 实时关键词检索）
+// MioStagePass v3.0 扩展工作台：日常养成 / 深渊护肝 / 纯净百宝箱 / 随时存读档 & 个性化设置
+//------------------------------------------------------------------------------
+const V3_I18N = {
+	zh: {
+		nav: {
+			scenes: (n) => `🎭 剧情舞台 (${n})`,
+			home: "🏠 日常与状态台",
+			abyss: "⚔️ 深渊护肝助手",
+			items: "🎒 纯净百宝箱",
+			settings: "⚙️ 存读档与设置"
+		},
+		needMapBox: "请先读取存档或开始新游戏进入地图后，再使用此实时工作台。",
+		inRecallNote: "● 当前处于临时回想沙盒内：此处对属性或背包的改动在退出回想后会自动还原，不会写入原存档。",
+		// Home tab
+		secHearts: "妹妹心之容器与核心好感（实时同步画面心形 UI）",
+		redHeart: "❤️ 红心等级 (好感上限)",
+		redGauge: "💗 当前红心好感槽",
+		purpleHeart: "💜 紫心等级 (色气度)",
+		goldHeart: "💛 金心等级 (零花钱贿赂)",
+		whiteHeart: "🤍 白心等级 (亲密充盈)",
+		blackHeart: "🖤 黑心等级 (黑化值·可清零)",
+		btnMaxHearts: "✨ 一键满红心+满紫心+清黑心",
+		secStats: "日常互动状态与特殊 Buff",
+		sisMood: "😊 妹妹当前心情 (0-100)",
+		broLust: "🔥 哥哥兴奋度/性欲 (0-120)",
+		broGuilt: "👁️ 罪恶感/警戒度 (0-100)",
+		stEstrus: "💓 妹妹发情状态",
+		stJoy: "🎵 愉悦 (双倍好感获取)",
+		stSens: "✨ 敏感 (双倍紫心获取)",
+		secTimeWeather: "时间与天气控制器（免刷天数直接切换）",
+		curTime: (d, h, m) => `当前时间：第 ${d} 天  ${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}`,
+		tMorning: "🌅 清晨 07:30",
+		tNoon: "☀️ 白天 13:00",
+		tEvening: "🌇 傍晚 18:00",
+		tNight: "🌙 深夜 23:00",
+		tFreezeOn: "⏸️ 时间冻结：已开启",
+		tFreezeOff: "▶️ 时间冻结：关闭",
+		wSunny: "☀️ 普通晴天",
+		wHot: "🔥 猛暑炎热天 (泳池/吹风扇)",
+		wCloudy: "☁️ 阴天",
+		wRainy: "🌧️ 雨天 (刷新深渊草丛)",
+		secZako: "官方秘籍「杂鱼 (ZAKO)」标记检测与净化",
+		zakoCleanState: "✅ 当前存档状态纯净：无任何「杂鱼」惩罚标记",
+		zakoDirtyState: "⚠️ 检测到「杂鱼」标记（影响存读档语音与妹妹评价）",
+		btnCleanZako: "🧼 一键彻底洗白「杂鱼」标记（保留全部已获装备）",
+		toastZakoCleaned: "已彻底清除全部 4 处杂鱼标记（_isZAKO / 开关447 / 状态16 / 职业3）！",
+		// Abyss tab
+		secAbyssCore: "深渊实时动作战斗护肝开关（退出游戏自动重置，不留存档隐患）",
+		godOn: "🛡️ 锁血无敌：已开启",
+		godOff: "🛡️ 锁血无敌：关闭",
+		godDesc: "免疫一切怪物弹幕、接触伤害与地形杀扣血",
+		noclipOn: "👻 穿墙脱困：已开启",
+		noclipOff: "👻 穿墙脱困：关闭",
+		noclipDesc: "无视墙壁与障碍碰撞，防止深渊卡地形",
+		secSpeed: "全局游戏倍速与角色移速",
+		gameSpeedLbl: "⚡ 全局运行倍速",
+		moveSpeedLbl: "🏃 角色移动速度",
+		msDefault: "默认",
+		msFast: "疾跑 (5)",
+		msUltra: "极速 (6)",
+		secAbyssAct: "快捷恢复与深渊安全撤离",
+		btnFullHeal: "💖 一键满血满状态 + 清负面诅咒 & 技能冷却",
+		btnGlowCurse: "🌈 趣味开关：切换「恶魔发光诅咒」(浴室搞笑剧情前置)",
+		btnSafeHome: "🏠 深渊随时安全结算回家（保留全部战利品）",
+		toastHealed: "已回满全部生命值，并清除所有负面异常状态与技能冷却！",
+		toastNotAbyss: "当前不在深渊探索地图中，无需撤离",
+		toastGoingHome: "正在安全回收铁砧并携带战利品返回家中玄关…",
+		// Items tab
+		secGold: "零花钱与料理物资补给（100% 纯净零杂鱼标记）",
+		curGold: (g) => `当前持有金钱：${g.toLocaleString()} G`,
+		btnGold10k: "+10,000 G",
+		btnGold100k: "+100,000 G",
+		btnGoldZero: "清零金钱 (0 G · 测扭蛋破产剧情)",
+		btnAllKeyItems: "🎁 一键补齐全部关键剧情/互动礼物道具",
+		btnAllIngredients: "🥩 一键补满全料理食材 (各 +10)",
+		btnAllMaterials: "💎 天上之石碎片×10 + 魔力小凝胶×50",
+		secKeyList: "核心剧情道具、服装与天气娃娃（点击单项直接 +1）",
+		secArtifacts: "官方秘籍限定 6 大隐藏神器（无杂鱼标纯净发放 · 已解除穿戴职业限制）",
+		btnAllArtifacts: "👑 一键纯净解锁全部 6 件隐藏神器",
+		toastAdded: (nm, n) => `已纯净发放：${nm} ×${n}`,
+		toastPackDone: "已纯净补齐该组全部物资（零杂鱼标记）！",
+		// Settings tab
+		secSaveLoad: "突破地点限制 · 随时随地存读档",
+		btnOpenSave: "💾 立即打开存档界面 (Save)",
+		btnOpenLoad: "📂 立即打开读档界面 (Load)",
+		saveBlockedRecall: "回想沙盒运行期间禁止手动存档（防止临时沙盒数据覆盖正常存档）！",
+		secHotkey: "自定义面板呼出快捷键",
+		curHotkey: (s) => `当前呼出热键：${s}`,
+		btnRecHotkey: "⌨️ 点击录制新快捷键…",
+		btnRecWaiting: "请按下任意按键组合 (按 Esc 取消)…",
+		btnResetHotkey: "恢复默认 (F10 / Ctrl+J)",
+		secFab: "触屏 / 鼠标悬浮胶囊按钮设置",
+		fabModeLbl: "显示模式",
+		fabAuto: "自动 (仅触屏端)",
+		fabAlways: "始终显示 (PC可用)",
+		fabHide: "隐藏",
+		fabSizeLbl: "按钮尺寸",
+		fabOpacLbl: "不透明度",
+		btnResetFabPos: "重置悬浮球位置"
+	},
+	ja: {
+		nav: {
+			scenes: (n) => `🎭 回想ステージ (${n})`,
+			home: "🏠 日常・ステータス調整",
+			abyss: "⚔️ 深淵周回アシスト",
+			items: "🎒 クリーンアイテム箱",
+			settings: "⚙️ セーブ＆設定"
+		},
+		needMapBox: "先にセーブをロードするかニューゲームでマップに入ってから使用してください。",
+		inRecallNote: "● 現在一時的な回想サンドボックス内のため、ここでの数値・所持品変更は回想終了後に元の状態へ戻ります。",
+		secHearts: "妹のハート容器＆好感度（画面ハートUIリアルタイム同期）",
+		redHeart: "❤️ 赤ハート段階 (好感上限)",
+		redGauge: "💗 現在の好感度ゲージ",
+		purpleHeart: "💜 紫ハート段階 (えっち度)",
+		goldHeart: "💛 金ハート段階 (お小遣い買収)",
+		whiteHeart: "🤍 白ハート段階 (満たされ度)",
+		blackHeart: "🖤 黒ハート段階 (闇落ち値・0リセット可)",
+		btnMaxHearts: "✨ 赤＆紫ハート最大＋黒ハート消去",
+		secStats: "日常コンディション＆特殊バフ",
+		sisMood: "😊 妹の機嫌 (0-100)",
+		broLust: "🔥 兄の興奮度/性欲 (0-120)",
+		broGuilt: "👁️ 罪悪感/警戒値 (0-100)",
+		stEstrus: "💓 妹の発情状態",
+		stJoy: "🎵 ご機嫌 (好感度上昇2倍)",
+		stSens: "✨ 敏感 (紫ハート上昇2倍)",
+		secTimeWeather: "時間＆天気コントローラー（日数経過不要で即切替）",
+		curTime: (d, h, m) => `現在時刻：${d}日目  ${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}`,
+		tMorning: "🌅 朝 07:30",
+		tNoon: "☀️ 昼 13:00",
+		tEvening: "🌇 夕方 18:00",
+		tNight: "🌙 深夜 23:00",
+		tFreezeOn: "⏸️ 時間停止：ON",
+		tFreezeOff: "▶️ 時間停止：OFF",
+		wSunny: "☀️ 晴れ",
+		wHot: "🔥 猛暑日 (プール/扇風機イベント用)",
+		wCloudy: "☁️ 曇り",
+		wRainy: "🌧️ 雨 (深淵の草むら・採取復活)",
+		secZako: "公式チートの「雑魚 (ZAKO)」フラグ検知＆クリーン消去",
+		zakoCleanState: "✅ 現在のセーブはクリーンです（「雑魚」フラグなし）",
+		zakoDirtyState: "⚠️ 「雑魚」フラグを検知しました（セーブボイスや妹の評価に影響）",
+		btnCleanZako: "🧼 「雑魚」フラグを完全消去（所持装備はすべて維持）",
+		toastZakoCleaned: "全4箇所の雑魚フラグ（_isZAKO / スイッチ447 / ステート16 / 職業3）を完全消去しました！",
+		secAbyssCore: "深淵アクション戦闘アシスト（ゲーム終了で自動リセット・セーブ非汚染）",
+		godOn: "🛡️ 無敵モード：ON",
+		godOff: "🛡️ 無敵モード：OFF",
+		godDesc: "敵の弾幕・接触ダメージ・落下即死をすべて無効化",
+		noclipOn: "👻 壁抜け (No-Clip)：ON",
+		noclipOff: "👻 壁抜け (No-Clip)：OFF",
+		noclipDesc: "壁や障害物をすり抜けてスタックを防止",
+		secSpeed: "ゲーム倍速＆移動速度",
+		gameSpeedLbl: "⚡ ゲーム全体倍速",
+		moveSpeedLbl: "🏃 キャラ移動速度",
+		msDefault: "標準",
+		msFast: "高速 (5)",
+		msUltra: "超高速 (6)",
+		secAbyssAct: "ワンクリック全回復＆深淵からの安全帰還",
+		btnFullHeal: "💖 HP全回復 ＋ 全デバフ・呪い・スキルCD解除",
+		btnGlowCurse: "🌈 お遊び切替：「悪魔の発光呪い」(お風呂ギャグイベント用)",
+		btnSafeHome: "🏠 深淵から戦利品を持って今すぐ安全帰宅",
+		toastHealed: "HPを全回復し、すべての状態異常とスキルクールダウンを解除しました！",
+		toastNotAbyss: "現在は深淵マップではないため帰還処理は不要です",
+		toastGoingHome: "金床を回収し、戦利品を持ったまま玄関へ安全に帰還します…",
+		secGold: "所持金＆食材補給（100%クリーン・雑魚フラグ一切なし）",
+		curGold: (g) => `現在の所持金：${g.toLocaleString()} G`,
+		btnGold10k: "+10,000 G",
+		btnGold100k: "+100,000 G",
+		btnGoldZero: "所持金 0 G (ガチャ破産イベント用)",
+		btnAllKeyItems: "🎁 主要イベント・プレゼントアイテム一括入手",
+		btnAllIngredients: "🥩 全料理食材を一括補充 (各 +10)",
+		btnAllMaterials: "💎 天上の石の欠片×10 ＋ 魔力小ジェル×50",
+		secKeyList: "重要イベントアイテム・衣装・てるてる坊主（クリックで +1）",
+		secArtifacts: "公式チート限定 6 大アーティファクト（雑魚フラグなし入手・装備制限解除済）",
+		btnAllArtifacts: "👑 全 6 種アーティファクトをクリーン一括解放",
+		toastAdded: (nm, n) => `クリーン入手：${nm} ×${n}`,
+		toastPackDone: "選択したアイテムセットを雑魚フラグなしで補充しました！",
+		secSaveLoad: "場所制限なし・どこでもセーブ＆ロード",
+		btnOpenSave: "💾 今すぐセーブ画面を開く",
+		btnOpenLoad: "📂 今すぐロード画面を開く",
+		saveBlockedRecall: "回想サンドボックス再生中は通常セーブの上書き防止のためセーブできません！",
+		secHotkey: "パネル呼び出しショートカットキー設定",
+		curHotkey: (s) => `現在のキー：${s}`,
+		btnRecHotkey: "⌨️ 新しいキーを登録…",
+		btnRecWaiting: "任意のキーを押してください (Escでキャンセル)…",
+		btnResetHotkey: "初期設定に戻す (F10 / Ctrl+J)",
+		secFab: "フローティングボタン（スマホ/マウス用）設定",
+		fabModeLbl: "表示モード",
+		fabAuto: "自動 (モバイルのみ)",
+		fabAlways: "常に表示 (PCでも表示)",
+		fabHide: "非表示",
+		fabSizeLbl: "サイズ",
+		fabOpacLbl: "不透明度",
+		btnResetFabPos: "ボタン位置をリセット"
+	},
+	en: {
+		nav: {
+			scenes: (n) => `🎭 Scene Stage (${n})`,
+			home: "🏠 Home & Stats",
+			abyss: "⚔️ Abyss QoL",
+			items: "🎒 Clean Item Box",
+			settings: "⚙️ Save & Settings"
+		},
+		needMapBox: "Please load a save or start a New Game to enter a map before using live tools.",
+		inRecallNote: "● Currently inside temporary RecallStage sandbox: stat/item edits here will auto-revert when you exit the recall.",
+		secHearts: "Sister Heart Containers & Affection (Syncs Live HUD)",
+		redHeart: "❤️ Red Hearts (Affection Lv)",
+		redGauge: "💗 Current Affection Gauge",
+		purpleHeart: "💜 Purple Hearts (Lewd Lv)",
+		goldHeart: "💛 Gold Hearts (Bribery Lv)",
+		whiteHeart: "🤍 White Hearts (Fulfillment)",
+		blackHeart: "🖤 Black Hearts (Darkening · Resettable)",
+		btnMaxHearts: "✨ Max Red & Purple Hearts + Clear Black Hearts",
+		secStats: "Daily Condition & Special Buffs",
+		sisMood: "😊 Sister Mood (0-100)",
+		broLust: "🔥 Brother Arousal (0-120)",
+		broGuilt: "👁️ Guilt / Alertness (0-100)",
+		stEstrus: "💓 Sister In-Heat State",
+		stJoy: "🎵 Joyful (2× Affection Gain)",
+		stSens: "✨ Sensitive (2× Purple Gain)",
+		secTimeWeather: "Time & Weather Controller (No Day-Grinding Needed)",
+		curTime: (d, h, m) => `Current Time: Day ${d}  ${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}`,
+		tMorning: "🌅 Morning 07:30",
+		tNoon: "☀️ Noon 13:00",
+		tEvening: "🌇 Evening 18:00",
+		tNight: "🌙 Late Night 23:00",
+		tFreezeOn: "⏸️ Freeze Time: ON",
+		tFreezeOff: "▶️ Freeze Time: OFF",
+		wSunny: "☀️ Sunny",
+		wHot: "🔥 Heatwave (Unlocks Pool / Fan)",
+		wCloudy: "☁️ Cloudy",
+		wRainy: "🌧️ Rainy (Respawns Abyss Grass)",
+		secZako: "Official Cheat 'ZAKO' Penalty Detector & Cleanser",
+		zakoCleanState: "✅ Current Save is Clean: Zero 'ZAKO' Cheater Flags",
+		zakoDirtyState: "⚠️ 'ZAKO' Penalty Detected (alters save voices & sister dialogue)",
+		btnCleanZako: "🧼 Cleanse All 'ZAKO' Flags (Keeps All Equipped Gear)",
+		toastZakoCleaned: "Cleansed all 4 ZAKO flags (_isZAKO / Switch 447 / State 16 / Class 3)!",
+		secAbyssCore: "Abyss Action-Combat QoL Toggles (Session-only, never pollutes saves)",
+		godOn: "🛡️ God Mode: ON",
+		godOff: "🛡️ God Mode: OFF",
+		godDesc: "Blocks all enemy projectiles, contact damage & pitfall deaths",
+		noclipOn: "👻 No-Clip (Walk Through Walls): ON",
+		noclipOff: "👻 No-Clip (Walk Through Walls): OFF",
+		noclipDesc: "Bypass walls and obstacles to escape terrain soft-locks",
+		secSpeed: "Global Game Speed & Movement Speed",
+		gameSpeedLbl: "⚡ Game Speed Multiplier",
+		moveSpeedLbl: "🏃 Move Speed Override",
+		msDefault: "Default",
+		msFast: "Fast (5)",
+		msUltra: "Ultra (6)",
+		secAbyssAct: "Instant Recovery & Safe Abyss Extraction",
+		btnFullHeal: "💖 Full Heal + Cure All Curses/Debuffs & Reset Cooldowns",
+		btnGlowCurse: "🌈 Fun Toggle: 'Devil Glowing Curse' (For #486 Bath Comedy)",
+		btnSafeHome: "🏠 Safe Return Home from Abyss (Keep All Loot)",
+		toastHealed: "Fully restored HP, cured all negative states, and cleared skill cooldowns!",
+		toastNotAbyss: "Not currently inside an Abyss map",
+		toastGoingHome: "Recovering anvil and safely returning home with all loot…",
+		secGold: "Gold & Cooking Supplies (100% Clean · Zero ZAKO Flag)",
+		curGold: (g) => `Current Gold: ${g.toLocaleString()} G`,
+		btnGold10k: "+10,000 G",
+		btnGold100k: "+100,000 G",
+		btnGoldZero: "Set 0 G (Trigger Gacha Bankrupt Event)",
+		btnAllKeyItems: "🎁 Grant All Key Story & Gift Items",
+		btnAllIngredients: "🥩 Restock All Cooking Ingredients (+10 each)",
+		btnAllMaterials: "💎 Celestial Shards ×10 + Mana Gel ×50",
+		secKeyList: "Key Story Items, Outfits & Weather Dolls (Click to +1)",
+		secArtifacts: "6 Secret Cheat Artifacts (Clean Unlock · ZAKO Class Lock Removed)",
+		btnAllArtifacts: "👑 Clean-Unlock All 6 Secret Artifacts",
+		toastAdded: (nm, n) => `Cleanly granted: ${nm} ×${n}`,
+		toastPackDone: "Cleanly granted item pack (Zero ZAKO flag)!",
+		secSaveLoad: "Anywhere Save & Load (Bypass Desk Restriction)",
+		btnOpenSave: "💾 Open Save Menu Now",
+		btnOpenLoad: "📂 Open Load Menu Now",
+		saveBlockedRecall: "Manual saving is blocked during RecallStage to protect your real save slots!",
+		secHotkey: "Custom Panel Hotkey",
+		curHotkey: (s) => `Active Hotkeys: ${s}`,
+		btnRecHotkey: "⌨️ Record New Hotkey…",
+		btnRecWaiting: "Press any key combination (Esc to cancel)…",
+		btnResetHotkey: "Reset Default (F10 / Ctrl+J)",
+		secFab: "Floating Capsule Button Settings (Touch & Mouse)",
+		fabModeLbl: "Visibility",
+		fabAuto: "Auto (Mobile Only)",
+		fabAlways: "Always Show (PC & Mobile)",
+		fabHide: "Hidden",
+		fabSizeLbl: "Button Scale",
+		fabOpacLbl: "Opacity",
+		btnResetFabPos: "Reset Floating Button Position"
+	}
+};
+
+function v3ui(){ return V3_I18N[SJ.getLang()] || V3_I18N.zh; }
+
+//------------------------------------------------------------------------------
+// v3.0 底层 Hook（锁血无敌 / 全局倍速 / 穿墙移速 / 时间冻结 / 神器免杂鱼穿戴）
+//------------------------------------------------------------------------------
+SJ.godMode = false;
+SJ.noClip = false;
+SJ.timeFrozen = false;
+SJ.gameSpeed = 1;
+SJ.moveSpeedOverride = 0;
+let _speedCarry = 0;
+
+const SECRET_ARTIFACT_IDS = [295, 296, 297, 298, 299, 300];
+const ARTIFACT_FALLBACK_NAMES = {
+	zh: { 295:"妖精女王的晶翼", 296:"万宝槌", 297:"Mio的急救箱", 298:"金手指", 299:"绝对领域", 300:"爱神荡漾" },
+	ja: { 295:"妖精女王の晶翼", 296:"打出の小槌", 297:"澪の救急箱", 298:"ゴールデンフィンガー", 299:"絶対領域", 300:"愛神のときめき" },
+	en: { 295:"Fairy Queen Wings", 296:"Lucky Mallet", 297:"Mio's First-Aid Kit", 298:"Golden Finger", 299:"Absolute Territory", 300:"Cupid's Ripple" }
+};
+
+function unlockArtifactEquipRestriction(){
+	if (!window.$dataArmors) return;
+	for (const id of SECRET_ARTIFACT_IDS) {
+		if ($dataArmors[id] && $dataArmors[id].atypeId === 3) {
+			$dataArmors[id].atypeId = 1; // 允许普通冒险者哥哥(Class 1)直接穿戴，无需变身杂鱼Class 3
+		}
+	}
+}
+
+function getLocalizedArmorName(id){
+	const descTank = window.armorsDescription || window.ArmorsDescription;
+	if (descTank && descTank[id] && descTank[id].name) {
+		const raw = descTank[id].name;
+		return resolveHeroineEscape(Array.isArray(raw) ? raw.join("") : raw);
+	}
+	const fb = (ARTIFACT_FALLBACK_NAMES[SJ.getLang()] || ARTIFACT_FALLBACK_NAMES.zh)[id];
+	if (fb) return fb;
+	const a = window.$dataArmors && $dataArmors[id];
+	return (a && a.name) ? resolveHeroineEscape(a.name) : ("Armor #" + id);
+}
+
+function getLocalizedItemName(id, fallbackZh){
+	const t = getOfficialItemTitle(id);
+	if (t) return t;
+	const it = window.$dataItems && $dataItems[id];
+	return (it && it.name) ? resolveHeroineEscape(it.name) : (fallbackZh || ("Item #" + id));
+}
+
+// 1) 锁血无敌 Hook：拦截主角扣血与死亡公共事件(CE 4)
+if (typeof Game_Battler !== "undefined" && Game_Battler.prototype.gainHp && !Game_Battler.prototype._sjGodPatched) {
+	Game_Battler.prototype._sjGodPatched = true;
+	const _origGainHp = Game_Battler.prototype.gainHp;
+	Game_Battler.prototype.gainHp = function(value){
+		if (SJ.godMode && !(window.RecallStage && RecallStage.isActive())) {
+			const leader = window.$gameParty && $gameParty.leader && $gameParty.leader();
+			const act1 = window.$gameActors && $gameActors.actor && $gameActors.actor(1);
+			if ((this === leader || this === act1) && value < 0) {
+				return;
+			}
+		}
+		return _origGainHp.apply(this, arguments);
+	};
+}
+if (typeof Game_BattlerBase !== "undefined" && Game_BattlerBase.prototype.setHp && !Game_BattlerBase.prototype._sjGodSetHp) {
+	Game_BattlerBase.prototype._sjGodSetHp = true;
+	const _origSetHp = Game_BattlerBase.prototype.setHp;
+	Game_BattlerBase.prototype.setHp = function(hp){
+		if (SJ.godMode && !(window.RecallStage && RecallStage.isActive())) {
+			const act1 = window.$gameActors && $gameActors.actor && $gameActors.actor(1);
+			if (this === act1 && hp < this.mhp) {
+				hp = this.mhp;
+			}
+		}
+		return _origSetHp.call(this, hp);
+	};
+}
+if (typeof Game_Temp !== "undefined" && Game_Temp.prototype.reserveCommonEvent && !Game_Temp.prototype._sjGodCe) {
+	Game_Temp.prototype._sjGodCe = true;
+	const _origResCe = Game_Temp.prototype.reserveCommonEvent;
+	Game_Temp.prototype.reserveCommonEvent = function(commonEventId){
+		if (SJ.godMode && Number(commonEventId) === 4 && !(window.RecallStage && RecallStage.isActive())) {
+			const act1 = window.$gameActors && $gameActors.actor && $gameActors.actor(1);
+			if (act1) act1.recoverAll();
+			return;
+		}
+		return _origResCe.apply(this, arguments);
+	};
+}
+
+// 2) 穿墙 & 移速覆盖 Hook
+if (typeof Game_Player !== "undefined" && !Game_Player.prototype._sjMovePatched) {
+	Game_Player.prototype._sjMovePatched = true;
+	if (Game_Player.prototype.isThrough) {
+		const _origThrough = Game_Player.prototype.isThrough;
+		Game_Player.prototype.isThrough = function(){
+			if (SJ.noClip && !(window.RecallStage && RecallStage.isActive())) return true;
+			return _origThrough.apply(this, arguments);
+		};
+	}
+	if (Game_Player.prototype.realMoveSpeed) {
+		const _origMoveSpd = Game_Player.prototype.realMoveSpeed;
+		Game_Player.prototype.realMoveSpeed = function(){
+			if (SJ.moveSpeedOverride > 0 && !(window.RecallStage && RecallStage.isActive())) {
+				return SJ.moveSpeedOverride;
+			}
+			return _origMoveSpd.apply(this, arguments);
+		};
+	}
+}
+
+// 3) 全局倍速 Hook (1.0x ~ 3.0x)
+if (typeof SceneManager !== "undefined" && SceneManager.determineRepeatNumber && !SceneManager._sjSpeedPatched) {
+	SceneManager._sjSpeedPatched = true;
+	const _origRepeat = SceneManager.determineRepeatNumber;
+	SceneManager.determineRepeatNumber = function(deltaTime){
+		const base = _origRepeat.call(this, deltaTime);
+		if (base <= 0) return 0;
+		if (SJ.gameSpeed && SJ.gameSpeed > 1) {
+			const exact = base * SJ.gameSpeed + _speedCarry;
+			const steps = Math.min(6, Math.floor(exact));
+			_speedCarry = exact - steps;
+			return Math.max(1, steps);
+		}
+		_speedCarry = 0;
+		return base;
+	};
+}
+
+// 4) 时间流逝冻结 Hook
+if (window.chahuiUtil && chahuiUtil.systemTimeProgression && !chahuiUtil._sjFreezePatched) {
+	chahuiUtil._sjFreezePatched = true;
+	const _origTimeProg = chahuiUtil.systemTimeProgression;
+	chahuiUtil.systemTimeProgression = function(time, extra){
+		if (SJ.timeFrozen && !(window.RecallStage && RecallStage.isActive())) return;
+		return _origTimeProg.apply(this, arguments);
+	};
+}
+
+//------------------------------------------------------------------------------
+// v3.0 业务操作 API（供面板按钮与控制台调用）
+//------------------------------------------------------------------------------
+SJ.isZakoDetected = function(){
+	try {
+		const a1 = window.$gameActors && $gameActors.actor(1);
+		const ld = window.$gameParty && $gameParty.leader();
+		const sw = window.$gameSwitches && $gameSwitches.value(447);
+		return !!(sw || (a1 && (a1._isZAKO || a1._classId === 3 || (a1.isStateAffected && a1.isStateAffected(16)))) || (ld && ld._isZAKO));
+	} catch (e) { return false; }
+};
+
+SJ.cleanseZako = function(silent){
+	unlockArtifactEquipRestriction();
+	try {
+		const a1 = window.$gameActors && $gameActors.actor(1);
+		const ld = window.$gameParty && $gameParty.leader();
+		if (a1) {
+			a1._isZAKO = false;
+			if (a1.removeState) a1.removeState(16);
+			if (a1._classId === 3 && a1.changeClass) a1.changeClass(1, true);
+		}
+		if (ld) {
+			ld._isZAKO = false;
+			if (ld.removeState) ld.removeState(16);
+		}
+		if (window.$gameSwitches) $gameSwitches.setValue(447, false);
+		if (!silent) SJ.toast(v3ui().toastZakoCleaned);
+		return true;
+	} catch (e) {
+		console.warn("[MioStagePass] cleanseZako", e);
+		return false;
+	}
+};
+
+SJ.refreshHeartsHud = function(){
+	try {
+		if (window.chahuiUtil && typeof chahuiUtil.imoutoHeartContainerInitialization === "function") {
+			chahuiUtil.imoutoHeartContainerInitialization();
+		}
+	} catch (e) {}
+};
+
+SJ.setTimeOfDay = function(h, m){
+	try {
+		if (window.$gameSystem && typeof $gameSystem.set_hour === "function") {
+			$gameSystem.set_hour(h);
+			$gameSystem.set_minute(m);
+		}
+		if (window.$gameVariables) {
+			$gameVariables.setValue(61, h);
+			$gameVariables.setValue(62, m);
+		}
+	} catch (e) {}
+};
+
+SJ.setWeatherMode = function(mode){
+	if (!window.$gameVariables || !window.$gameSwitches) return;
+	if (mode === "sunny")  { $gameVariables.setValue(60, 0); $gameSwitches.setValue(123, false); }
+	if (mode === "hot")    { $gameVariables.setValue(60, 0); $gameSwitches.setValue(123, true); }
+	if (mode === "cloudy") { $gameVariables.setValue(60, 1); $gameSwitches.setValue(123, false); }
+	if (mode === "rainy")  {
+		$gameVariables.setValue(60, 2);
+		$gameSwitches.setValue(123, false);
+		try {
+			const abyss = window.$gameNumberArray && $gameNumberArray.value(99);
+			if (Array.isArray(abyss) && abyss.length) window.ShiroinTallGrass?.resetGrowth?.(abyss);
+		} catch (e) {}
+	}
+};
+
+SJ.fullHealAndCleanse = function(){
+	try {
+		const a1 = window.$gameActors && $gameActors.actor(1);
+		if (a1) {
+			const hadZako = a1.isStateAffected && a1.isStateAffected(16);
+			a1.recoverAll();
+			const negStates = [5,6,7,8,9,11,13,17,55,58,60,64,65,69,86,106];
+			for (const sid of negStates) { if (a1.removeState) a1.removeState(sid); }
+			if (hadZako && a1.addState) a1.addState(16);
+		}
+		if (window.$gameSystem && typeof $gameSystem.removeGameTimeEvent === "function") {
+			$gameSystem.removeGameTimeEvent("armor57");
+		}
+		SJ.toast(v3ui().toastHealed);
+	} catch (e) {}
+};
+
+SJ.safeReturnFromAbyss = function(){
+	const inAbyss = !!(window.$dataMap && $dataMap.note && String($dataMap.note).includes("<深渊>"));
+	if (!inAbyss || (window.RecallStage && RecallStage.isActive())) {
+		SJ.toast(v3ui().toastNotAbyss);
+		return false;
+	}
+	SJ.close();
+	SJ.toast(v3ui().toastGoingHome);
+	if (window.$gameTemp) $gameTemp.reserveCommonEvent(90);
+	return true;
+};
+
+SJ.hasSecretArtifact = function(baseId){
+	unlockArtifactEquipRestriction();
+	try {
+		if (window.DataManager && Array.isArray(DataManager._independentArmors)) {
+			if (DataManager._independentArmors.some(a => a && a.baseItemId === baseId)) return true;
+		}
+		return !!(window.$gameParty && window.$dataArmors && $dataArmors[baseId] && $gameParty.hasItem($dataArmors[baseId], true));
+	} catch (e) { return false; }
+};
+
+SJ.grantSecretArtifact = function(baseId, silent){
+	unlockArtifactEquipRestriction();
+	if (!window.$gameParty || !window.$dataArmors || !$dataArmors[baseId]) return false;
+	if (!SJ.hasSecretArtifact(baseId)) {
+		$gameParty.gainItem($dataArmors[baseId], 1, false);
+	}
+	if (!silent) SJ.toast(v3ui().toastAdded(getLocalizedArmorName(baseId), 1));
+	return true;
+};
+
+const KEY_SUPPLY_LIST = [
+	{ kind: "item", id: 197, fb: "红髓液" },
+	{ kind: "item", id: 199, fb: "妹妹的任意券" },
+	{ kind: "item", id: 22,  fb: "夏日套装" },
+	{ kind: "item", id: 15,  fb: "JoyStation V" },
+	{ kind: "item", id: 19,  fb: "电风扇" },
+	{ kind: "item", id: 18,  fb: "橡胶鸭" },
+	{ kind: "item", id: 198, fb: "妹妹的T恤" },
+	{ kind: "armor", id: 149, fb: "护士服" },
+	{ kind: "armor", id: 150, fb: "特典T恤" },
+	{ kind: "item", id: 188, fb: "恐怖录像带" },
+	{ kind: "item", id: 189, fb: "成人录像带" },
+	{ kind: "item", id: 190, fb: "百合同人本" },
+	{ kind: "item", id: 193, fb: "触手假阳具" },
+	{ kind: "item", id: 30,  fb: "粉色金平糖" },
+	{ kind: "item", id: 33,  fb: "感度软Q水馒头" },
+	{ kind: "item", id: 35,  fb: "大瓶逆流可乐" },
+	{ kind: "item", id: 25,  fb: "草莓味牛奶" },
+	{ kind: "item", id: 184, fb: "13合1洗发水" },
+	{ kind: "armor", id: 125, fb: "炎天娃娃" },
+	{ kind: "armor", id: 126, fb: "晴天娃娃" },
+	{ kind: "armor", id: 128, fb: "雨天娃娃" }
+];
+
+//------------------------------------------------------------------------------
+// 快捷键自定义 & 悬浮球外观持久化
+//------------------------------------------------------------------------------
+const DEFAULT_HOTKEYS = [ { key: "F10" }, { key: "j", ctrl: true } ];
+function loadSavedHotkeys(){
+	try {
+		const raw = JSON.parse(localStorage.getItem("sj_custom_hotkeys") || "null");
+		if (Array.isArray(raw) && raw.length) return raw;
+	} catch (e) {}
+	return DEFAULT_HOTKEYS.map(x => ({ ...x }));
+}
+SJ.hotkeys = loadSavedHotkeys();
+
+function formatHotkeys(){
+	return SJ.hotkeys.map(h => {
+		const parts = [];
+		if (h.ctrl) parts.push("Ctrl");
+		if (h.alt) parts.push("Alt");
+		if (h.shift) parts.push("Shift");
+		parts.push(h.key.length === 1 ? h.key.toUpperCase() : h.key);
+		return parts.join("+");
+	}).join(" / ");
+}
+
+let _fabCfg = { mode: "auto", scale: 1, opacity: 0.82 };
+try {
+	const savedFab = JSON.parse(localStorage.getItem("sj_fab_cfg") || "null");
+	if (savedFab && typeof savedFab === "object") _fabCfg = { ..._fabCfg, ...savedFab };
+} catch (e) {}
+
+function saveFabCfg(){
+	try { localStorage.setItem("sj_fab_cfg", JSON.stringify(_fabCfg)); } catch (e) {}
+	SJ.syncMobileButton();
+}
+
+//------------------------------------------------------------------------------
+// UI（独立 DOM 浮层，支持 5 大工作台 + 6 大剧情分类 + 跨语种检索）
 //------------------------------------------------------------------------------
 const CSS = `
-#sj-overlay{position:fixed;inset:0;z-index:99999;background:rgba(10,8,20,.76);display:flex;align-items:center;justify-content:center;font-family:"Microsoft YaHei","PingFang SC",sans-serif}
-#sj-panel{width:min(960px,94vw);max-height:88vh;display:flex;flex-direction:column;background:#1d1830;color:#eee;border:1px solid #6d5fa8;border-radius:14px;padding:16px 20px;box-shadow:0 12px 44px rgba(0,0,0,.65)}
-#sj-panel h2{margin:0 0 4px;font-size:20px;color:#ffb6d5;display:flex;align-items:baseline;justify-content:space-between}
-#sj-panel .sj-sub{font-size:12.5px;color:#b5b0cc;margin-bottom:10px;line-height:1.45}
-#sj-panel .sj-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
-#sj-panel button{cursor:pointer;border:1px solid #6d5fa8;background:#2b2445;color:#eee;border-radius:8px;padding:6px 12px;font-size:13.5px;transition:background .15s,border-color .15s}
+#sj-overlay{position:fixed;inset:0;z-index:99999;background:rgba(10,8,20,.78);display:flex;align-items:center;justify-content:center;font-family:"Microsoft YaHei","PingFang SC","Yu Gothic UI","Segoe UI",sans-serif}
+#sj-panel{width:min(1000px,95vw);max-height:90vh;display:flex;flex-direction:column;background:#1d1830;color:#eee;border:1px solid #7565b5;border-radius:14px;padding:15px 20px;box-shadow:0 14px 48px rgba(0,0,0,.72)}
+#sj-panel h2{margin:0 0 4px;font-size:19.5px;color:#ffb6d5;display:flex;align-items:baseline;justify-content:space-between}
+#sj-panel .sj-sub{font-size:12px;color:#b5b0cc;margin-bottom:8px;line-height:1.42}
+#sj-panel .sj-nav{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:9px;border-bottom:1px solid rgba(130,112,198,.32)}
+#sj-panel .sj-nav-btn{padding:6px 13px;font-size:13.5px;font-weight:bold;border-radius:10px;background:#251f3d;border:1px solid #56488a;color:#cfc9e8}
+#sj-panel .sj-nav-btn.active{background:linear-gradient(135deg,#7652ad,#9c5b98);border-color:#ffd27a;color:#fff;box-shadow:0 3px 12px rgba(156,91,152,.38)}
+#sj-panel .sj-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:9px;align-items:center}
+#sj-panel button{cursor:pointer;border:1px solid #6d5fa8;background:#2b2445;color:#eee;border-radius:8px;padding:6px 12px;font-size:13px;transition:background .15s,border-color .15s}
 #sj-panel button:hover{background:#463a73}
-#sj-panel .sj-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-#sj-panel .sj-tab{padding:5px 11px;font-size:13px;border-radius:999px;background:#241e3b;border-color:#534685;color:#ccc}
+#sj-panel button.sj-on{background:#25614a;border-color:#68f2b8;color:#ebfff6;font-weight:bold}
+#sj-panel button.sj-gold{background:#4f3c22;border-color:#ffd27a;color:#ffeab8;font-weight:bold}
+#sj-panel button.sj-warn{background:#592638;border-color:#ff8fa8;color:#ffe6ec;font-weight:bold}
+#sj-panel .sj-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:9px}
+#sj-panel .sj-tab{padding:4.5px 11px;font-size:12.5px;border-radius:999px;background:#241e3b;border-color:#534685;color:#ccc}
 #sj-panel .sj-tab.active{background:#6d4c9c;border-color:#ffb6d5;color:#fff;font-weight:bold}
-#sj-search{flex:1;min-width:220px;background:#141022;color:#fff;border:1px solid #6d5fa8;border-radius:8px;padding:6px 12px;font-size:13.5px;outline:none}
+#sj-search{flex:1;min-width:210px;background:#141022;color:#fff;border:1px solid #6d5fa8;border-radius:8px;padding:6px 12px;font-size:13px;outline:none}
 #sj-search:focus{border-color:#ffb6d5}
 #sj-body{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding-right:4px;flex:1}
 #sj-panel .sj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:8px}
@@ -2686,27 +3297,35 @@ const CSS = `
 #sj-panel .sj-exp{border-color:#b86da4}
 #sj-panel .sj-safe-on{background:#245c46;border-color:#5ef2b4;color:#eafff5;font-weight:bold}
 #sj-panel .sj-masked{filter:blur(5.5px);opacity:.72;user-select:none;display:inline-block}
+.sj-sec{background:#241e3a;border:1px solid rgba(130,112,198,.4);border-radius:11px;padding:12px 14px;margin-bottom:10px}
+.sj-sec h3{margin:0 0 9px;font-size:14px;color:#ffd27a;display:flex;align-items:center;justify-content:space-between}
+.sj-stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:8px}
+.sj-stat{background:#19142b;border:1px solid rgba(110,95,168,.38);border-radius:8px;padding:7px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sj-stat .lbl{font-size:12.5px;color:#ddd}
+.sj-stat .ctl{display:flex;align-items:center;gap:5px}
+.sj-stat .val{min-width:34px;text-align:center;font-weight:bold;color:#ffb6d5;font-size:13.5px}
+.sj-stat button{padding:3px 9px;font-size:12px}
+.sj-btn-wrap{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.sj-supply-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:7px}
+.sj-supply-btn{display:flex;align-items:center;justify-content:space-between;text-align:left;padding:7px 10px}
+.sj-supply-btn em{font-style:normal;color:#ffd27a;font-size:12px;margin-left:6px}
+.sj-note-banner{background:rgba(120,76,30,.36);border:1px solid #ffd27a;color:#ffe6b3;border-radius:8px;padding:7px 11px;font-size:12px;margin-bottom:9px}
 #sj-toast{position:fixed;left:50%;top:24px;transform:translateX(-50%);z-index:100000;background:rgba(30,24,48,.96);color:#fff;border:1px solid #ffb6d5;border-radius:10px;padding:10px 16px;font:14.5px "Microsoft YaHei",sans-serif;max-width:82vw;transition:opacity .4s;pointer-events:none}
-#sj-fab{position:fixed;right:14px;top:52px;z-index:99990;background:rgba(35,26,62,.78);color:#ffb6d5;border:1px solid rgba(255,182,213,.7);border-radius:999px;padding:6px 13px;font:bold 13px "Microsoft YaHei",sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.45);user-select:none;touch-action:none;cursor:pointer;backdrop-filter:blur(4px)}
+#sj-fab{position:fixed;right:14px;top:52px;z-index:99990;background:rgba(35,26,62,.82);color:#ffb6d5;border:1px solid rgba(255,182,213,.75);border-radius:999px;padding:6px 13px;font:bold 13px "Microsoft YaHei",sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.45);user-select:none;touch-action:none;cursor:pointer;backdrop-filter:blur(4px);transform-origin:top right}
 @media (max-height:560px){
-	#sj-panel{max-height:94vh;padding:10px 14px}
-	#sj-panel h2{font-size:16px;margin-bottom:2px}
+	#sj-panel{max-height:95vh;padding:9px 13px}
+	#sj-panel h2{font-size:15.5px;margin-bottom:2px}
 	#sj-panel .sj-sub{display:none}
-	#sj-panel .sj-row{margin-bottom:6px;gap:6px}
-	#sj-panel button{padding:4px 9px;font-size:12px}
+	#sj-panel .sj-nav{margin-bottom:6px;padding-bottom:6px;gap:5px}
+	#sj-panel .sj-nav-btn{padding:4px 9px;font-size:12px}
+	#sj-panel .sj-row{margin-bottom:6px;gap:5px}
+	#sj-panel button{padding:4px 8px;font-size:11.5px}
 	#sj-panel .sj-tabs{margin-bottom:6px;gap:4px}
 	#sj-panel .sj-grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px}
 }
 `;
+
 const SENSITIVE_RE = /口交|本番|肉棒|自慰|射精|颜射|中出|内射|骑乘|后庭|乳交|胖次|内裤|内衣|偷窥|偷看|色色|色诱|发情|夜袭|成人录像|欧派|摸胸|揉胸|裸|脱衣|脱下|脱睡衣|开腿|洗澡水|下体|嘘嘘|小便|恶作剧|小黄本|掐脖|口腔H|死库水|走光|透视|羞耻|フェラ|オナニー|パイズリ|騎乗位|アナル|中出し|パンツ|下着|覗き|えっち|発情|夜這い|おっぱい|胸|脱衣|おしっこ|イタズラ|薄い本|スク水|羞恥|OralH|PantyH|ShowPanty|PeeWatch|Blowjob|Masturbat|Cum|Creampie|Anal|Cowgirl|Paizuri|Panties|Panty|Undress|Seduction|Night Raid|Naughty|Adult Video|Lewd|Pee|Grope|Strip|Swimsuit/i;
-const SAFE_CAT_LABELS = {
-	all: "全部场景",
-	h_main: "特殊路线 A",
-	official: "官方回想",
-	ecchi: "特殊路线 B",
-	daily: "日常·夏日/料理/同眠",
-	story: "主线·梦境/特殊"
-};
 try { SJ.streamSafe = localStorage.getItem("sj_stream_safe") === "1"; } catch (e) { SJ.streamSafe = false; }
 SJ.setStreamSafe = function(v){
 	SJ.streamSafe = !!v;
@@ -2740,17 +3359,30 @@ SJ.toast = function(text){
 function stopAll(e){ e.stopPropagation(); }
 SJ.isOpen = function(){ return !!document.getElementById("sj-overlay"); };
 SJ.close = function(){
+	_recordingHotkey = false;
 	const o = document.getElementById("sj-overlay");
 	if (o) o.remove();
-	Input.clear(); TouchInput.clear();
+	if (window.Input) Input.clear();
+	if (window.TouchInput) TouchInput.clear();
 };
 
+let _curWorkspace = "scenes"; // scenes | home | abyss | items | settings
 let _curCat = "all";
 let _curQuery = "";
+let _recordingHotkey = false;
 
-SJ.open = async function(){
+function hasLiveMapData(){
+	return !!(window.$gameVariables && window.$gameSwitches && window.$gameParty && window.$gameActors && window.SceneManager && (SceneManager._scene instanceof Scene_Map));
+}
+
+SJ.open = async function(initialTab){
+	if (initialTab && ["scenes","home","abyss","items","settings"].includes(initialTab)) {
+		_curWorkspace = initialTab;
+	}
 	if (SJ.isOpen()) return;
 	ensureCss();
+	unlockArtifactEquipRestriction();
+
 	const o = document.createElement("div"); o.id = "sj-overlay";
 	for (const ev of ["mousedown","mouseup","mousemove","pointerdown","pointerup","touchstart","touchend","touchmove","wheel","contextmenu","dblclick"]) {
 		o.addEventListener(ev, stopAll, { passive: ev.startsWith("touch") || ev === "wheel" ? true : undefined });
@@ -2762,7 +3394,7 @@ SJ.open = async function(){
 	p.innerHTML = `
 		<h2><span id="sj-title"></span><small id="sj-close-hint" style="font-size:12px;color:#9a92b8"></small></h2>
 		<div class="sj-sub" id="sj-sub"></div>
-		<div class="sj-row">
+		<div class="sj-row" id="sj-top-row">
 			<button data-act="unlock" id="sj-btn-unlock"></button>
 			<button data-act="gallery" id="sj-btn-gallery"></button>
 			<button data-act="exit" id="sj-btn-exit"></button>
@@ -2771,30 +3403,16 @@ SJ.open = async function(){
 			<input id="sj-search" type="text" />
 			<button data-act="close" id="sj-btn-close"></button>
 		</div>
+		<div class="sj-nav" id="sj-nav"></div>
 		<div class="sj-tabs" id="sj-tabs"></div>
-		<div id="sj-body"><div class="sj-grid" id="sj-grid">…</div></div>`;
+		<div id="sj-body"></div>`;
+
 	const safeBtn = p.querySelector("#sj-safe-btn");
 	const langBtn = p.querySelector("#sj-lang-btn");
 	const searchInput = p.querySelector("#sj-search");
-
-	function syncChromeText(){
-		const ui = SJ.ui();
-		const closeHint = isMobileEnv() ? ui.closeMob : ui.closePc;
-		p.querySelector("#sj-title").textContent = ui.title;
-		p.querySelector("#sj-close-hint").textContent = `SceneJump v${SJ.version} · ${closeHint}`;
-		p.querySelector("#sj-sub").innerHTML = escapeHtml(ui.sub) + (RS && RS.isActive() ? `<br><b style='color:#ff8a8a'>${escapeHtml(ui.activeWarn)}</b>` : "");
-		p.querySelector("#sj-btn-unlock").textContent = ui.btnUnlock(totalGal);
-		p.querySelector("#sj-btn-gallery").textContent = ui.btnGallery;
-		p.querySelector("#sj-btn-exit").textContent = ui.btnExit;
-		p.querySelector("#sj-btn-close").textContent = ui.btnClose;
-		safeBtn.textContent = SJ.streamSafe ? ui.btnSafeOn : ui.btnSafeOff;
-		safeBtn.className = SJ.streamSafe ? "sj-safe-on" : "";
-		langBtn.textContent = ui.btnLang(_langPref);
-		searchInput.placeholder = SJ.streamSafe ? ui.searchPhSafe : ui.searchPh;
-		const fab = document.getElementById("sj-fab");
-		if (fab) fab.textContent = ui.fab;
-	}
-	syncChromeText();
+	const navEl = p.querySelector("#sj-nav");
+	const tabsEl = p.querySelector("#sj-tabs");
+	const bodyEl = p.querySelector("#sj-body");
 
 	p.querySelector('[data-act="unlock"]').onclick = () => SJ.unlockGallery(false);
 	p.querySelector('[data-act="gallery"]').onclick = () => { SJ.close(); SJ.openGallery(); };
@@ -2805,15 +3423,54 @@ SJ.open = async function(){
 
 	let items = [];
 	async function reloadItems(){
-		try { items = await SJ.describe(); } catch (e) { console.warn("[SceneJump] describe", e); }
+		try { items = await SJ.describe(); } catch (e) { console.warn("[MioStagePass] describe", e); }
 	}
 	await reloadItems();
 	if (!document.getElementById("sj-overlay")) return;
 
-	const tabsEl = p.querySelector("#sj-tabs");
-	const gridEl = p.querySelector("#sj-grid");
+	function syncChromeText(){
+		const ui = SJ.ui();
+		const closeHint = isMobileEnv() ? ui.closeMob : `${formatHotkeys()} / Esc`;
+		p.querySelector("#sj-title").textContent = ui.title;
+		p.querySelector("#sj-close-hint").textContent = `MioStagePass v${SJ.version} · ${closeHint}`;
+		p.querySelector("#sj-sub").innerHTML = escapeHtml(ui.sub) + (RS && RS.isActive() ? `<br><b style='color:#ff8a8a'>${escapeHtml(ui.activeWarn)}</b>` : "");
+		p.querySelector("#sj-btn-unlock").textContent = ui.btnUnlock(totalGal);
+		p.querySelector("#sj-btn-gallery").textContent = ui.btnGallery;
+		p.querySelector("#sj-btn-exit").textContent = ui.btnExit;
+		p.querySelector("#sj-btn-close").textContent = ui.btnClose;
+		safeBtn.textContent = SJ.streamSafe ? ui.btnSafeOn : ui.btnSafeOff;
+		safeBtn.className = SJ.streamSafe ? "sj-safe-on" : "";
+		langBtn.textContent = ui.btnLang(_langPref);
+		searchInput.placeholder = SJ.streamSafe ? ui.searchPhSafe : ui.searchPh;
+		searchInput.style.display = (_curWorkspace === "scenes") ? "" : "none";
+		tabsEl.style.display = (_curWorkspace === "scenes") ? "" : "none";
+		const fab = document.getElementById("sj-fab");
+		if (fab) fab.textContent = ui.fab;
+	}
 
-	function render(){
+	function renderNav(){
+		const t3 = v3ui();
+		navEl.innerHTML = "";
+		for (const id of ["scenes", "home", "abyss", "items", "settings"]) {
+			const b = document.createElement("button");
+			b.className = "sj-nav-btn" + (_curWorkspace === id ? " active" : "");
+			b.dataset.ws = id;
+			b.textContent = id === "scenes" ? t3.nav.scenes(items.length || 102) : t3.nav[id];
+			b.onclick = () => { _curWorkspace = id; _recordingHotkey = false; syncChromeText(); render(); };
+			navEl.appendChild(b);
+		}
+	}
+
+	function makeStepper(label, curVal, minV, maxV, step, onChange){
+		const row = document.createElement("div");
+		row.className = "sj-stat";
+		row.innerHTML = `<span class="lbl">${escapeHtml(label)}</span><div class="ctl"><button data-d="-1">−</button><span class="val">${curVal}</span><button data-d="1">+</button></div>`;
+		row.querySelector('[data-d="-1"]').onclick = () => { onChange(Math.max(minV, curVal - step)); render(); };
+		row.querySelector('[data-d="1"]').onclick = () => { onChange(Math.min(maxV, curVal + step)); render(); };
+		return row;
+	}
+
+	function renderScenesWorkspace(){
 		const ui = SJ.ui();
 		const q = _curQuery.trim().toLowerCase();
 		const filtered = items.filter(it => {
@@ -2838,41 +3495,563 @@ SJ.open = async function(){
 			tabsEl.appendChild(tb);
 		}
 
-		gridEl.innerHTML = "";
+		const gridEl = document.createElement("div");
+		gridEl.className = "sj-grid";
+		gridEl.id = "sj-grid";
 		if (!filtered.length) {
 			gridEl.innerHTML = `<div style="color:#aaa;padding:16px 4px">${escapeHtml(ui.empty)}</div>`;
+		} else {
+			let spIdx = 1;
+			for (const it of filtered) {
+				const b = document.createElement("button");
+				b.className = "sj-item" + (it.experimental ? " sj-exp" : "");
+				if (SJ.streamSafe && isItemSensitive(it)) {
+					const rawBadge = String(it.badge || "");
+					const safeBadge = (SENSITIVE_RE.test(rawBadge) || SENSITIVE_RE.test(String(it.rawBadge || "")))
+						? ("SP" + String(spIdx++).padStart(2, "0"))
+						: rawBadge;
+					b.innerHTML = `<b>[${escapeHtml(safeBadge)}]</b><span class="sj-masked">${maskLen(it.evName, 11)}</span><small><span class="sj-masked">${maskLen(it.mapName, 9)}</span></small>`;
+				} else {
+					b.innerHTML = `<b>[${escapeHtml(it.badge)}]</b>${escapeHtml(it.evName || "")}<small>${escapeHtml(it.mapName || "")}</small>`;
+				}
+				b.onclick = () => { SJ.close(); setTimeout(() => SJ.play(it.key), 50); };
+				gridEl.appendChild(b);
+			}
+		}
+		bodyEl.innerHTML = "";
+		bodyEl.appendChild(gridEl);
+	}
+
+	function renderHomeWorkspace(){
+		const t3 = v3ui();
+		bodyEl.innerHTML = "";
+		if (!hasLiveMapData()) {
+			bodyEl.innerHTML = `<div class="sj-sec" style="text-align:center;padding:28px;color:#ccc">${escapeHtml(t3.needMapBox)}</div>`;
 			return;
 		}
-		let spIdx = 1;
-		for (const it of filtered) {
-			const b = document.createElement("button");
-			b.className = "sj-item" + (it.experimental ? " sj-exp" : "");
-			if (SJ.streamSafe && isItemSensitive(it)) {
-				const rawBadge = String(it.badge || "");
-				const safeBadge = (SENSITIVE_RE.test(rawBadge) || SENSITIVE_RE.test(String(it.rawBadge || "")))
-					? ("SP" + String(spIdx++).padStart(2, "0"))
-					: rawBadge;
-				b.innerHTML = `<b>[${escapeHtml(safeBadge)}]</b><span class="sj-masked">${maskLen(it.evName, 11)}</span><small><span class="sj-masked">${maskLen(it.mapName, 9)}</span></small>`;
-			} else {
-				b.innerHTML = `<b>[${escapeHtml(it.badge)}]</b>${escapeHtml(it.evName || "")}<small>${escapeHtml(it.mapName || "")}</small>`;
-			}
-			b.onclick = () => { SJ.close(); setTimeout(() => SJ.play(it.key), 50); };
-			gridEl.appendChild(b);
+		if (RS && RS.isActive()) {
+			const nb = document.createElement("div");
+			nb.className = "sj-note-banner";
+			nb.textContent = t3.inRecallNote;
+			bodyEl.appendChild(nb);
 		}
+
+		// 1. Hearts section
+		const secH = document.createElement("div");
+		secH.className = "sj-sec";
+		const redLv = Math.min(7, Math.max(0, Number($gameVariables.value(15)) || 0));
+		const redMaxG = 100 + redLv * 100;
+		const redG = Math.max(0, Number($gameVariables.value(17)) || 0);
+		const purLv = Math.min(7, Math.max(0, Number($gameVariables.value(18)) || 0));
+		const sv = window.$gameSelfVariables;
+		const goldLv = sv ? Math.min(7, Math.max(0, Number(sv.value([1, 2, "briberyLevel"])) || 0)) : 0;
+		const whiteRaw = sv ? (Number(sv.value([1, 2, "chitsuNaiRyo"])) || 0) : 0;
+		const whiteLv = Math.min(7, Math.round(whiteRaw / 15));
+		const blackLv = sv ? Math.min(7, Math.max(0, Math.floor(Number(sv.value([1, 2, "darkeningLevel"])) || 0))) : 0;
+
+		const hHead = document.createElement("h3");
+		hHead.innerHTML = `<span>${escapeHtml(t3.secHearts)}</span>`;
+		const maxBtn = document.createElement("button");
+		maxBtn.className = "sj-gold";
+		maxBtn.textContent = t3.btnMaxHearts;
+		maxBtn.onclick = () => {
+			$gameVariables.setValue(15, 7);
+			$gameVariables.setValue(18, 7);
+			try { $gameParty.leader()?.learnSkill(6); } catch (e) {}
+			if (sv) {
+				sv.setValue([1, 2, "darkeningLevel"], 0);
+				sv.setValue([1, 2, "blackHeart"], 0);
+			}
+			SJ.refreshHeartsHud();
+			render();
+		};
+		hHead.appendChild(maxBtn);
+		secH.appendChild(hHead);
+
+		const hg = document.createElement("div");
+		hg.className = "sj-stat-grid";
+		hg.appendChild(makeStepper(t3.redHeart, redLv, 0, 7, 1, v => {
+			$gameVariables.setValue(15, v);
+			if (($gameVariables.value(18) || 0) > v) $gameVariables.setValue(18, v);
+			SJ.refreshHeartsHud();
+		}));
+		hg.appendChild(makeStepper(t3.redGauge, redG, 0, redMaxG, 25, v => {
+			$gameVariables.setValue(17, v);
+			SJ.refreshHeartsHud();
+		}));
+		hg.appendChild(makeStepper(t3.purpleHeart, purLv, 0, 7, 1, v => {
+			if (($gameVariables.value(15) || 0) < v) $gameVariables.setValue(15, v);
+			$gameVariables.setValue(18, v);
+			if (v > 0) { try { $gameParty.leader()?.learnSkill(6); } catch (e) {} }
+			SJ.refreshHeartsHud();
+		}));
+		const goldThresholds = [0, 500, 1500, 3500, 7500, 15500, 31500, 63500];
+		hg.appendChild(makeStepper(t3.goldHeart, goldLv, 0, 7, 1, v => {
+			if (sv) {
+				sv.setValue([1, 2, "briberyAmount"], goldThresholds[v] || 0);
+				sv.setValue([1, 2, "briberyLevel"], v);
+				sv.setValue([1, 2, "goldenHeart"], v);
+			}
+			SJ.refreshHeartsHud();
+		}));
+		hg.appendChild(makeStepper(t3.whiteHeart, whiteLv, 0, 7, 1, v => {
+			if (sv) {
+				sv.setValue([1, 2, "chitsuNaiRyo"], v * 15);
+				sv.setValue([1, 2, "whiteHeart"], v);
+			}
+			SJ.refreshHeartsHud();
+		}));
+		hg.appendChild(makeStepper(t3.blackHeart, blackLv, 0, 7, 1, v => {
+			if (sv) {
+				sv.setValue([1, 2, "darkeningLevel"], v);
+				sv.setValue([1, 2, "blackHeart"], v);
+			}
+			SJ.refreshHeartsHud();
+		}));
+		secH.appendChild(hg);
+		bodyEl.appendChild(secH);
+
+		// 2. Daily Stats & Sister Buff States
+		const secS = document.createElement("div");
+		secS.className = "sj-sec";
+		secS.innerHTML = `<h3>${escapeHtml(t3.secStats)}</h3>`;
+		const sg = document.createElement("div");
+		sg.className = "sj-stat-grid";
+		sg.appendChild(makeStepper(t3.sisMood, Math.max(0, Number($gameVariables.value(20)) || 0), 0, 100, 10, v => $gameVariables.setValue(20, v)));
+		sg.appendChild(makeStepper(t3.broLust, Math.max(0, Number($gameVariables.value(25)) || 0), 0, 120, 15, v => $gameVariables.setValue(25, v)));
+		sg.appendChild(makeStepper(t3.broGuilt, Math.max(0, Number($gameVariables.value(26)) || 0), 0, 100, 10, v => $gameVariables.setValue(26, v)));
+		secS.appendChild(sg);
+
+		const sis = $gameActors.actor(2);
+		if (sis) {
+			const buffRow = document.createElement("div");
+			buffRow.className = "sj-btn-wrap";
+			buffRow.style.marginTop = "8px";
+			for (const [sid, lbl] of [[35, t3.stEstrus], [44, t3.stJoy], [47, t3.stSens]]) {
+				const on = !!(sis.isStateAffected && sis.isStateAffected(sid));
+				const b = document.createElement("button");
+				b.className = on ? "sj-on" : "";
+				b.textContent = `${lbl} (${on ? "ON" : "OFF"})`;
+				b.onclick = () => {
+					if (on) sis.removeState(sid); else sis.addState(sid);
+					render();
+				};
+				buffRow.appendChild(b);
+			}
+			secS.appendChild(buffRow);
+		}
+		bodyEl.appendChild(secS);
+
+		// 3. Time & Weather section
+		const secTW = document.createElement("div");
+		secTW.className = "sj-sec";
+		const day = (window.$gameSystem && typeof $gameSystem.day === "function") ? $gameSystem.day() : ($gameVariables.value(63) || 1);
+		const hr = (window.$gameSystem && typeof $gameSystem.hour === "function") ? $gameSystem.hour() : ($gameVariables.value(61) || 8);
+		const mn = (window.$gameSystem && typeof $gameSystem.minute === "function") ? $gameSystem.minute() : ($gameVariables.value(62) || 0);
+		secTW.innerHTML = `<h3><span>${escapeHtml(t3.secTimeWeather)}</span><span style="color:#ffb6d5;font-size:13px">${escapeHtml(t3.curTime(day, hr, mn))}</span></h3>`;
+		const twWrap = document.createElement("div");
+		twWrap.className = "sj-btn-wrap";
+		for (const [lbl, h, m] of [[t3.tMorning, 7, 30], [t3.tNoon, 13, 0], [t3.tEvening, 18, 0], [t3.tNight, 23, 0]]) {
+			const b = document.createElement("button");
+			b.textContent = lbl;
+			b.onclick = () => { SJ.setTimeOfDay(h, m); render(); };
+			twWrap.appendChild(b);
+		}
+		const bMinusH = document.createElement("button"); bMinusH.textContent = "−1h";
+		bMinusH.onclick = () => { SJ.setTimeOfDay((hr + 23) % 24, mn); render(); };
+		const bPlusH = document.createElement("button"); bPlusH.textContent = "+1h";
+		bPlusH.onclick = () => { SJ.setTimeOfDay((hr + 1) % 24, mn); render(); };
+		const bFreeze = document.createElement("button");
+		bFreeze.className = SJ.timeFrozen ? "sj-on" : "";
+		bFreeze.textContent = SJ.timeFrozen ? t3.tFreezeOn : t3.tFreezeOff;
+		bFreeze.onclick = () => { SJ.timeFrozen = !SJ.timeFrozen; render(); };
+		twWrap.append(bMinusH, bPlusH, bFreeze);
+		secTW.appendChild(twWrap);
+
+		const wWrap = document.createElement("div");
+		wWrap.className = "sj-btn-wrap";
+		wWrap.style.marginTop = "8px";
+		const wVal = Number($gameVariables.value(60)) || 0;
+		const isHot = !!$gameSwitches.value(123);
+		const curW = (wVal === 0 && isHot) ? "hot" : (wVal === 1 ? "cloudy" : (wVal === 2 ? "rainy" : "sunny"));
+		for (const [wid, wlbl] of [["sunny", t3.wSunny], ["hot", t3.wHot], ["cloudy", t3.wCloudy], ["rainy", t3.wRainy]]) {
+			const b = document.createElement("button");
+			b.className = (curW === wid) ? "sj-on" : "";
+			b.textContent = wlbl;
+			b.onclick = () => { SJ.setWeatherMode(wid); render(); };
+			wWrap.appendChild(b);
+		}
+		secTW.appendChild(wWrap);
+		bodyEl.appendChild(secTW);
+
+		// 4. ZAKO Cleanser section
+		const secZ = document.createElement("div");
+		secZ.className = "sj-sec";
+		const dirty = SJ.isZakoDetected();
+		secZ.innerHTML = `<h3><span>${escapeHtml(t3.secZako)}</span><span style="color:${dirty ? '#ff8fa8' : '#68f2b8'}">${escapeHtml(dirty ? t3.zakoDirtyState : t3.zakoCleanState)}</span></h3>`;
+		const zBtn = document.createElement("button");
+		zBtn.className = dirty ? "sj-warn" : "sj-on";
+		zBtn.textContent = t3.btnCleanZako;
+		zBtn.onclick = () => { SJ.cleanseZako(false); render(); };
+		secZ.appendChild(zBtn);
+		bodyEl.appendChild(secZ);
+	}
+
+	function renderAbyssWorkspace(){
+		const t3 = v3ui();
+		bodyEl.innerHTML = "";
+		if (!hasLiveMapData()) {
+			bodyEl.innerHTML = `<div class="sj-sec" style="text-align:center;padding:28px;color:#ccc">${escapeHtml(t3.needMapBox)}</div>`;
+			return;
+		}
+
+		// 1. God Mode & No-Clip
+		const secA = document.createElement("div");
+		secA.className = "sj-sec";
+		secA.innerHTML = `<h3>${escapeHtml(t3.secAbyssCore)}</h3>`;
+		const row1 = document.createElement("div");
+		row1.className = "sj-stat-grid";
+
+		const mkToggleCard = (on, onTxt, offTxt, desc, fn) => {
+			const card = document.createElement("div");
+			card.className = "sj-stat";
+			card.style.padding = "10px 12px";
+			card.innerHTML = `<div><div style="font-weight:bold;font-size:13.5px;color:#fff">${escapeHtml(on ? onTxt : offTxt)}</div><div style="font-size:11.5px;color:#aaa;margin-top:3px">${escapeHtml(desc)}</div></div>`;
+			const b = document.createElement("button");
+			b.className = on ? "sj-on" : "";
+			b.textContent = on ? "ON" : "OFF";
+			b.onclick = () => { fn(); render(); };
+			card.appendChild(b);
+			return card;
+		};
+		row1.appendChild(mkToggleCard(SJ.godMode, t3.godOn, t3.godOff, t3.godDesc, () => {
+			SJ.godMode = !SJ.godMode;
+			if (SJ.godMode) { try { $gameActors.actor(1)?.recoverAll(); } catch (e) {} }
+		}));
+		row1.appendChild(mkToggleCard(SJ.noClip, t3.noclipOn, t3.noclipOff, t3.noclipDesc, () => {
+			SJ.noClip = !SJ.noClip;
+		}));
+		secA.appendChild(row1);
+		bodyEl.appendChild(secA);
+
+		// 2. Game Speed & Move Speed
+		const secSp = document.createElement("div");
+		secSp.className = "sj-sec";
+		secSp.innerHTML = `<h3>${escapeHtml(t3.secSpeed)}</h3>`;
+		const spWrap = document.createElement("div");
+		spWrap.className = "sj-btn-wrap";
+		const spLbl = document.createElement("span");
+		spLbl.style.cssText = "font-size:13px;color:#ccc;margin-right:4px";
+		spLbl.textContent = t3.gameSpeedLbl + ":";
+		spWrap.appendChild(spLbl);
+		for (const mul of [1, 1.5, 2, 3]) {
+			const b = document.createElement("button");
+			b.className = (SJ.gameSpeed === mul) ? "sj-on" : "";
+			b.textContent = `${mul}x`;
+			b.onclick = () => { SJ.gameSpeed = mul; render(); };
+			spWrap.appendChild(b);
+		}
+		const mvLbl = document.createElement("span");
+		mvLbl.style.cssText = "font-size:13px;color:#ccc;margin:0 4px 0 16px";
+		mvLbl.textContent = t3.moveSpeedLbl + ":";
+		spWrap.appendChild(mvLbl);
+		for (const [ms, mlbl] of [[0, t3.msDefault], [5, t3.msFast], [6, t3.msUltra]]) {
+			const b = document.createElement("button");
+			b.className = (SJ.moveSpeedOverride === ms) ? "sj-on" : "";
+			b.textContent = mlbl;
+			b.onclick = () => { SJ.moveSpeedOverride = ms; render(); };
+			spWrap.appendChild(b);
+		}
+		secSp.appendChild(spWrap);
+		bodyEl.appendChild(secSp);
+
+		// 3. Recovery & Safe Abyss Return
+		const secAct = document.createElement("div");
+		secAct.className = "sj-sec";
+		secAct.innerHTML = `<h3>${escapeHtml(t3.secAbyssAct)}</h3>`;
+		const actWrap = document.createElement("div");
+		actWrap.className = "sj-btn-wrap";
+
+		const bHeal = document.createElement("button");
+		bHeal.className = "sj-on";
+		bHeal.textContent = t3.btnFullHeal;
+		bHeal.onclick = () => { SJ.fullHealAndCleanse(); render(); };
+
+		const a1 = $gameActors.actor(1);
+		const hasGlow = !!(a1 && a1.isStateAffected && a1.isStateAffected(13));
+		const bGlow = document.createElement("button");
+		bGlow.className = hasGlow ? "sj-gold" : "";
+		bGlow.textContent = `${t3.btnGlowCurse} (${hasGlow ? "ON" : "OFF"})`;
+		bGlow.onclick = () => {
+			if (a1) { if (hasGlow) a1.removeState(13); else a1.addState(13); }
+			render();
+		};
+
+		const bHome = document.createElement("button");
+		bHome.className = "sj-gold";
+		bHome.textContent = t3.btnSafeHome;
+		bHome.onclick = () => SJ.safeReturnFromAbyss();
+
+		actWrap.append(bHeal, bHome, bGlow);
+		secAct.appendChild(actWrap);
+		bodyEl.appendChild(secAct);
+	}
+
+	function renderItemsWorkspace(){
+		const t3 = v3ui();
+		bodyEl.innerHTML = "";
+		if (!hasLiveMapData()) {
+			bodyEl.innerHTML = `<div class="sj-sec" style="text-align:center;padding:28px;color:#ccc">${escapeHtml(t3.needMapBox)}</div>`;
+			return;
+		}
+		if (RS && RS.isActive()) {
+			const nb = document.createElement("div");
+			nb.className = "sj-note-banner";
+			nb.textContent = t3.inRecallNote;
+			bodyEl.appendChild(nb);
+		}
+
+		// 1. Gold & Bulk Packs
+		const secG = document.createElement("div");
+		secG.className = "sj-sec";
+		secG.innerHTML = `<h3><span>${escapeHtml(t3.secGold)}</span><span style="color:#ffd27a">${escapeHtml(t3.curGold($gameParty.gold()))}</span></h3>`;
+		const gWrap = document.createElement("div");
+		gWrap.className = "sj-btn-wrap";
+
+		const mkBtn = (txt, cls, fn) => {
+			const b = document.createElement("button");
+			if (cls) b.className = cls;
+			b.textContent = txt;
+			b.onclick = () => { fn(); render(); };
+			return b;
+		};
+		gWrap.appendChild(mkBtn(t3.btnGold10k, "sj-gold", () => $gameParty.gainGold(10000)));
+		gWrap.appendChild(mkBtn(t3.btnGold100k, "sj-gold", () => $gameParty.gainGold(100000)));
+		gWrap.appendChild(mkBtn(t3.btnGoldZero, "", () => $gameParty.loseGold($gameParty.gold())));
+		gWrap.appendChild(mkBtn(t3.btnAllKeyItems, "sj-on", () => {
+			for (const entry of KEY_SUPPLY_LIST) {
+				const obj = entry.kind === "armor" ? ($dataArmors && $dataArmors[entry.id]) : ($dataItems && $dataItems[entry.id]);
+				if (obj && !$gameParty.hasItem(obj, true)) $gameParty.gainItem(obj, 1, false);
+			}
+			SJ.toast(t3.toastPackDone);
+		}));
+		gWrap.appendChild(mkBtn(t3.btnAllIngredients, "", () => {
+			if (window.$dataItems) {
+				for (let iid = 86; iid <= 175; iid++) {
+					const it = $dataItems[iid];
+					if (it && it.itypeId === 2 && it.name && iid !== 139) {
+						$gameParty.gainItem(it, 10);
+					}
+				}
+			}
+			SJ.toast(t3.toastPackDone);
+		}));
+		gWrap.appendChild(mkBtn(t3.btnAllMaterials, "", () => {
+			if ($dataItems[20]) $gameParty.gainItem($dataItems[20], 10);
+			if ($dataItems[312]) $gameParty.gainItem($dataItems[312], 50);
+			SJ.toast(t3.toastPackDone);
+		}));
+		secG.appendChild(gWrap);
+		bodyEl.appendChild(secG);
+
+		// 2. Individual Key Story Items & Outfits
+		const secK = document.createElement("div");
+		secK.className = "sj-sec";
+		secK.innerHTML = `<h3>${escapeHtml(t3.secKeyList)}</h3>`;
+		const kGrid = document.createElement("div");
+		kGrid.className = "sj-supply-grid";
+		for (const entry of KEY_SUPPLY_LIST) {
+			const isArm = entry.kind === "armor";
+			const obj = isArm ? ($dataArmors && $dataArmors[entry.id]) : ($dataItems && $dataItems[entry.id]);
+			if (!obj) continue;
+			const nm = isArm ? getLocalizedArmorName(entry.id) : getLocalizedItemName(entry.id, entry.fb);
+			let cnt = $gameParty.numItems(obj);
+			if (isArm && cnt === 0 && window.DataManager && Array.isArray(DataManager._independentArmors)) {
+				cnt = DataManager._independentArmors.filter(a => a && a.baseItemId === entry.id && $gameParty.hasItem(a, true)).length;
+			}
+			const b = document.createElement("button");
+			b.className = "sj-supply-btn";
+			const dispNm = (SJ.streamSafe && SENSITIVE_RE.test(nm)) ? maskLen(nm, 8) : nm;
+			b.innerHTML = `<span>${escapeHtml(dispNm)}</span><em>×${cnt}</em>`;
+			b.onclick = () => {
+				$gameParty.gainItem(obj, 1, false);
+				SJ.toast(t3.toastAdded(nm, 1));
+				render();
+			};
+			kGrid.appendChild(b);
+		}
+		secK.appendChild(kGrid);
+		bodyEl.appendChild(secK);
+
+		// 3. 6 Secret Official-Cheat Artifacts (Zero ZAKO!)
+		const secArt = document.createElement("div");
+		secArt.className = "sj-sec";
+		const artHead = document.createElement("h3");
+		artHead.innerHTML = `<span>${escapeHtml(t3.secArtifacts)}</span>`;
+		const allArtBtn = document.createElement("button");
+		allArtBtn.className = "sj-gold";
+		allArtBtn.textContent = t3.btnAllArtifacts;
+		allArtBtn.onclick = () => {
+			for (const aid of SECRET_ARTIFACT_IDS) SJ.grantSecretArtifact(aid, true);
+			SJ.toast(t3.toastPackDone);
+			render();
+		};
+		artHead.appendChild(allArtBtn);
+		secArt.appendChild(artHead);
+
+		const aGrid = document.createElement("div");
+		aGrid.className = "sj-supply-grid";
+		for (const aid of SECRET_ARTIFACT_IDS) {
+			const owned = SJ.hasSecretArtifact(aid);
+			const nm = getLocalizedArmorName(aid);
+			const b = document.createElement("button");
+			b.className = "sj-supply-btn" + (owned ? " sj-on" : "");
+			b.innerHTML = `<span>👑 ${escapeHtml(nm)}</span><em>${owned ? "✓" : "+1"}</em>`;
+			b.onclick = () => { SJ.grantSecretArtifact(aid, false); render(); };
+			aGrid.appendChild(b);
+		}
+		secArt.appendChild(aGrid);
+		bodyEl.appendChild(secArt);
+	}
+
+	function renderSettingsWorkspace(){
+		const t3 = v3ui();
+		bodyEl.innerHTML = "";
+
+		// 1. Anywhere Save & Load
+		const secSL = document.createElement("div");
+		secSL.className = "sj-sec";
+		secSL.innerHTML = `<h3>${escapeHtml(t3.secSaveLoad)}</h3>`;
+		const slWrap = document.createElement("div");
+		slWrap.className = "sj-btn-wrap";
+
+		const bSave = document.createElement("button");
+		bSave.className = "sj-on";
+		bSave.textContent = t3.btnOpenSave;
+		bSave.onclick = () => {
+			if (!hasLiveMapData()) { SJ.toast(SJ.ui().toastNeedMap); return; }
+			if (RS && RS.isActive()) { SJ.toast(t3.saveBlockedRecall); return; }
+			SJ.close();
+			if (window.Scene_Save) SceneManager.push(Scene_Save);
+		};
+		const bLoad = document.createElement("button");
+		bLoad.className = "sj-gold";
+		bLoad.textContent = t3.btnOpenLoad;
+		bLoad.onclick = () => {
+			if (RS && RS.isActive()) { SJ.toast(SJ.ui().toastInRecall); return; }
+			SJ.close();
+			if (window.Scene_Load) SceneManager.push(Scene_Load);
+		};
+		slWrap.append(bSave, bLoad);
+		secSL.appendChild(slWrap);
+		bodyEl.appendChild(secSL);
+
+		// 2. Custom Hotkey Recorder
+		const secHK = document.createElement("div");
+		secHK.className = "sj-sec";
+		secHK.innerHTML = `<h3><span>${escapeHtml(t3.secHotkey)}</span><span style="color:#ffb6d5">${escapeHtml(t3.curHotkey(formatHotkeys()))}</span></h3>`;
+		const hkWrap = document.createElement("div");
+		hkWrap.className = "sj-btn-wrap";
+
+		const bRec = document.createElement("button");
+		bRec.className = _recordingHotkey ? "sj-warn" : "";
+		bRec.textContent = _recordingHotkey ? t3.btnRecWaiting : t3.btnRecHotkey;
+		bRec.onclick = () => { _recordingHotkey = !_recordingHotkey; syncChromeText(); render(); };
+
+		const bResetHK = document.createElement("button");
+		bResetHK.textContent = t3.btnResetHotkey;
+		bResetHK.onclick = () => {
+			_recordingHotkey = false;
+			SJ.hotkeys = DEFAULT_HOTKEYS.map(x => ({ ...x }));
+			try { localStorage.removeItem("sj_custom_hotkeys"); } catch (e) {}
+			syncChromeText();
+			render();
+		};
+		hkWrap.append(bRec, bResetHK);
+		secHK.appendChild(hkWrap);
+		bodyEl.appendChild(secHK);
+
+		// 3. Floating Capsule Settings
+		const secFab = document.createElement("div");
+		secFab.className = "sj-sec";
+		secFab.innerHTML = `<h3>${escapeHtml(t3.secFab)}</h3>`;
+		const fWrap = document.createElement("div");
+		fWrap.className = "sj-btn-wrap";
+
+		const addGroup = (title, opts, cur, onPick) => {
+			const sp = document.createElement("span");
+			sp.style.cssText = "font-size:12.5px;color:#bbb;margin-right:3px";
+			sp.textContent = title + ":";
+			fWrap.appendChild(sp);
+			for (const [val, lbl] of opts) {
+				const b = document.createElement("button");
+				b.className = (cur === val) ? "sj-on" : "";
+				b.textContent = lbl;
+				b.onclick = () => { onPick(val); saveFabCfg(); render(); };
+				fWrap.appendChild(b);
+			}
+		};
+		addGroup(t3.fabModeLbl, [["auto", t3.fabAuto], ["always", t3.fabAlways], ["hide", t3.fabHide]], _fabCfg.mode, v => _fabCfg.mode = v);
+		addGroup(t3.fabSizeLbl, [[0.85, "85%"], [1, "100%"], [1.2, "120%"]], _fabCfg.scale, v => _fabCfg.scale = v);
+		addGroup(t3.fabOpacLbl, [[0.45, "45%"], [0.82, "80%"], [0.96, "96%"]], _fabCfg.opacity, v => _fabCfg.opacity = v);
+
+		const bResetFab = document.createElement("button");
+		bResetFab.textContent = t3.btnResetFabPos;
+		bResetFab.onclick = () => {
+			try { localStorage.removeItem("sj_fab_pos"); } catch (e) {}
+			const fab = document.getElementById("sj-fab");
+			if (fab) fab.remove();
+			SJ.syncMobileButton();
+		};
+		fWrap.appendChild(bResetFab);
+		secFab.appendChild(fWrap);
+		bodyEl.appendChild(secFab);
+	}
+
+	function render(){
+		renderNav();
+		if (_curWorkspace === "scenes") renderScenesWorkspace();
+		else if (_curWorkspace === "home") renderHomeWorkspace();
+		else if (_curWorkspace === "abyss") renderAbyssWorkspace();
+		else if (_curWorkspace === "items") renderItemsWorkspace();
+		else if (_curWorkspace === "settings") renderSettingsWorkspace();
 	}
 
 	safeBtn.onclick = () => { SJ.setStreamSafe(!SJ.streamSafe); syncChromeText(); render(); };
 	langBtn.onclick = async () => { SJ.cycleLang(); syncChromeText(); await reloadItems(); render(); };
 	searchInput.oninput = () => { _curQuery = searchInput.value; render(); };
+
+	// Expose live re-render hook for hotkey recorder
+	o._rerender = () => { syncChromeText(); render(); };
+	syncChromeText();
 	render();
 };
 
 function escapeHtml(s){ return String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c])); }
 
 function matchHotkey(e){
-	return SJ.hotkeys.some(h => (e.key === h.key || e.key.toLowerCase() === String(h.key).toLowerCase()) && !!h.ctrl === e.ctrlKey);
+	return SJ.hotkeys.some(h =>
+		(e.key === h.key || String(e.key).toLowerCase() === String(h.key).toLowerCase()) &&
+		!!h.ctrl === !!e.ctrlKey &&
+		!!h.alt === !!e.altKey &&
+		!!h.shift === !!e.shiftKey
+	);
 }
 document.addEventListener("keydown", e => {
+	if (_recordingHotkey && SJ.isOpen()) {
+		e.preventDefault(); e.stopImmediatePropagation();
+		if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return;
+		if (e.key === "Escape") {
+			_recordingHotkey = false;
+		} else {
+			SJ.hotkeys = [{ key: e.key, ctrl: !!e.ctrlKey, alt: !!e.altKey, shift: !!e.shiftKey }];
+			try { localStorage.setItem("sj_custom_hotkeys", JSON.stringify(SJ.hotkeys)); } catch (_) {}
+			_recordingHotkey = false;
+		}
+		const ov = document.getElementById("sj-overlay");
+		if (ov && ov._rerender) ov._rerender();
+		return;
+	}
 	if (matchHotkey(e)) {
 		e.preventDefault(); e.stopImmediatePropagation();
 		if (SJ.isOpen()) SJ.close(); else SJ.open();
@@ -2886,7 +4065,7 @@ document.addEventListener("keydown", e => {
 document.addEventListener("keyup", e => { if (SJ.isOpen() || matchHotkey(e)) e.stopImmediatePropagation(); }, true);
 
 //------------------------------------------------------------------------------
-// 安卓 / 移动端触屏适配（可拖动半透明「跳转」悬浮胶囊 + 三指同时轻触屏幕呼出）
+// 安卓 / 移动端 / 桌面可选悬浮胶囊 + 三指轻触手势
 //------------------------------------------------------------------------------
 function isMobileEnv(){
 	try {
@@ -2895,7 +4074,6 @@ function isMobileEnv(){
 	return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
 }
 
-// 三指轻触屏幕任意位置开关面板（兼容无实体键盘的平板/手机/掌机）
 document.addEventListener("touchstart", e => {
 	if (e.touches && e.touches.length >= 3) {
 		e.preventDefault(); e.stopImmediatePropagation();
@@ -2904,67 +4082,82 @@ document.addEventListener("touchstart", e => {
 }, { capture: true, passive: false });
 
 SJ.installMobileButton = function(){
-	if (document.getElementById("sj-fab")) return;
-	ensureCss();
-	const fab = document.createElement("div");
-	fab.id = "sj-fab";
-	fab.textContent = SJ.ui().fab;
-	try {
-		const savedPos = JSON.parse(localStorage.getItem("sj_fab_pos") || "null");
-		if (savedPos && Number.isFinite(savedPos.x) && Number.isFinite(savedPos.y)) {
-			fab.style.right = "auto";
-			fab.style.left = Math.max(4, Math.min(window.innerWidth - 90, savedPos.x)) + "px";
-			fab.style.top = Math.max(4, Math.min(window.innerHeight - 36, savedPos.y)) + "px";
-		}
-	} catch (e) {}
+	let fab = document.getElementById("sj-fab");
+	if (!fab) {
+		ensureCss();
+		fab = document.createElement("div");
+		fab.id = "sj-fab";
+		fab.textContent = SJ.ui().fab;
+		try {
+			const savedPos = JSON.parse(localStorage.getItem("sj_fab_pos") || "null");
+			if (savedPos && Number.isFinite(savedPos.x) && Number.isFinite(savedPos.y)) {
+				fab.style.right = "auto";
+				fab.style.left = Math.max(4, Math.min(window.innerWidth - 90, savedPos.x)) + "px";
+				fab.style.top = Math.max(4, Math.min(window.innerHeight - 36, savedPos.y)) + "px";
+			}
+		} catch (e) {}
 
-	let dragging = false, moved = false, sx = 0, sy = 0, ox = 0, oy = 0;
-	fab.addEventListener("pointerdown", e => {
-		e.stopPropagation(); e.preventDefault();
-		dragging = true; moved = false;
-		const r = fab.getBoundingClientRect();
-		sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top;
-		try { fab.setPointerCapture(e.pointerId); } catch (_) {}
-	});
-	fab.addEventListener("pointermove", e => {
-		if (!dragging) return;
-		e.stopPropagation(); e.preventDefault();
-		const dx = e.clientX - sx, dy = e.clientY - sy;
-		if (Math.abs(dx) > 6 || Math.abs(dy) > 6) moved = true;
-		if (moved) {
-			const nx = Math.max(4, Math.min(window.innerWidth - fab.offsetWidth - 4, ox + dx));
-			const ny = Math.max(4, Math.min(window.innerHeight - fab.offsetHeight - 4, oy + dy));
-			fab.style.right = "auto";
-			fab.style.left = nx + "px";
-			fab.style.top = ny + "px";
+		let dragging = false, moved = false, sx = 0, sy = 0, ox = 0, oy = 0;
+		fab.addEventListener("pointerdown", e => {
+			e.stopPropagation(); e.preventDefault();
+			dragging = true; moved = false;
+			const r = fab.getBoundingClientRect();
+			sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top;
+			try { fab.setPointerCapture(e.pointerId); } catch (_) {}
+		});
+		fab.addEventListener("pointermove", e => {
+			if (!dragging) return;
+			e.stopPropagation(); e.preventDefault();
+			const dx = e.clientX - sx, dy = e.clientY - sy;
+			if (Math.abs(dx) > 6 || Math.abs(dy) > 6) moved = true;
+			if (moved) {
+				const nx = Math.max(4, Math.min(window.innerWidth - fab.offsetWidth - 4, ox + dx));
+				const ny = Math.max(4, Math.min(window.innerHeight - fab.offsetHeight - 4, oy + dy));
+				fab.style.right = "auto";
+				fab.style.left = nx + "px";
+				fab.style.top = ny + "px";
+			}
+		});
+		fab.addEventListener("pointerup", e => {
+			if (!dragging) return;
+			e.stopPropagation(); e.preventDefault();
+			dragging = false;
+			if (moved) {
+				try {
+					const r = fab.getBoundingClientRect();
+					localStorage.setItem("sj_fab_pos", JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top) }));
+				} catch (_) {}
+			} else {
+				if (SJ.isOpen()) SJ.close(); else SJ.open();
+			}
+		});
+		for (const ev of ["mousedown","mouseup","touchstart","touchend","touchmove","click"]) {
+			fab.addEventListener(ev, stopAll, { passive: ev.startsWith("touch") ? true : undefined });
 		}
-	});
-	fab.addEventListener("pointerup", e => {
-		if (!dragging) return;
-		e.stopPropagation(); e.preventDefault();
-		dragging = false;
-		if (moved) {
-			try {
-				const r = fab.getBoundingClientRect();
-				localStorage.setItem("sj_fab_pos", JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top) }));
-			} catch (_) {}
-		} else {
-			if (SJ.isOpen()) SJ.close(); else SJ.open();
-		}
-	});
-	for (const ev of ["mousedown","mouseup","touchstart","touchend","touchmove","click"]) {
-		fab.addEventListener(ev, stopAll, { passive: ev.startsWith("touch") ? true : undefined });
+		document.body.appendChild(fab);
 	}
-	document.body.appendChild(fab);
+	fab.style.transform = `scale(${_fabCfg.scale || 1})`;
+	fab.style.opacity = String(_fabCfg.opacity || 0.82);
+	fab.textContent = SJ.ui().fab;
+	return fab;
 };
 
-if (isMobileEnv()) {
-	if (document.body) SJ.installMobileButton();
-	else window.addEventListener("DOMContentLoaded", () => SJ.installMobileButton());
-}
+SJ.syncMobileButton = function(){
+	const shouldShow = (_fabCfg.mode === "always") || (_fabCfg.mode === "auto" && isMobileEnv());
+	if (shouldShow) {
+		if (document.body) SJ.installMobileButton();
+	} else {
+		const fab = document.getElementById("sj-fab");
+		if (fab) fab.remove();
+	}
+};
+
+if (document.body) SJ.syncMobileButton();
+else window.addEventListener("DOMContentLoaded", () => SJ.syncMobileButton());
 
 registerExperimental();
-console.log("[SceneJump] v" + SJ.version + " 已加载：PC按 F10 / Ctrl+J，安卓端点击悬浮球或三指轻触打开面板");
+unlockArtifactEquipRestriction();
+console.log("[MioStagePass] v" + SJ.version + " loaded: 102 Sandbox Scenes + Home/Abyss/Items/Save QoL Suite ready.");
 }
 
 // 同时兼容 plugins.js 同步加载与 index.html 延迟挂载（后者在安卓端可免受游戏内在线热更新覆盖 plugins.js）

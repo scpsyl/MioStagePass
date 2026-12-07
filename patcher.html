@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MioStagePass v3.0 — Web Patcher (网页拖拽一键安装器)</title>
+<link rel="icon" href="assets/icon.png" />
+<style>
+  :root {
+    --bg0: #0f0b1e;
+    --bg1: #1d1636;
+    --card: rgba(31, 24, 58, 0.88);
+    --border: rgba(162, 138, 240, 0.42);
+    --pink: #ffb6d5;
+    --gold: #ffd685;
+    --mint: #68f2b8;
+    --text: #f2effa;
+    --muted: #b8b0d8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    font-family: "Microsoft YaHei", "PingFang SC", "Yu Gothic UI", "Segoe UI", system-ui, sans-serif;
+    background: radial-gradient(circle at 18% 12%, #342563 0%, var(--bg0) 56%),
+                radial-gradient(circle at 84% 86%, #3b1f47 0%, var(--bg0) 60%);
+    background-color: var(--bg0);
+    color: var(--text);
+    display: flex; align-items: center; justify-content: center;
+    padding: 28px 16px;
+  }
+  .wrap {
+    width: min(820px, 100%);
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 22px;
+    padding: 28px 32px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(12px);
+  }
+  .top {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .brand { display: flex; align-items: center; gap: 15px; }
+  .brand img { width: 64px; height: 64px; border-radius: 15px; box-shadow: 0 6px 20px rgba(0,0,0,.45); }
+  .brand h1 { margin: 0; font-size: 23px; color: #fff; }
+  .brand p { margin: 4px 0 0; font-size: 13.5px; color: var(--pink); font-weight: 600; }
+  .langs { display: flex; gap: 6px; }
+  .langs button {
+    background: #271f46; color: var(--muted); border: 1px solid var(--border);
+    border-radius: 999px; padding: 5px 12px; font-size: 12.5px; cursor: pointer;
+  }
+  .langs button.active { background: #6f4ea8; color: #fff; border-color: var(--pink); font-weight: bold; }
+  .notice {
+    background: rgba(54, 41, 96, 0.45); border: 1px solid rgba(255, 214, 133, 0.45);
+    border-radius: 12px; padding: 11px 15px; font-size: 13px; color: #ece6ff; line-height: 1.55;
+    margin-bottom: 18px;
+  }
+  .dropzone {
+    border: 2px dashed rgba(183, 156, 255, 0.65);
+    background: rgba(20, 15, 39, 0.72);
+    border-radius: 18px;
+    padding: 34px 22px;
+    text-align: center;
+    transition: all 0.2s ease;
+    cursor: pointer;
+  }
+  .dropzone.dragover {
+    border-color: var(--mint);
+    background: rgba(34, 78, 68, 0.38);
+    transform: scale(1.01);
+  }
+  .dropzone .icon { font-size: 40px; margin-bottom: 8px; }
+  .dropzone h2 { margin: 0 0 8px; font-size: 19px; color: var(--gold); }
+  .dropzone p { margin: 0 auto 18px; max-width: 560px; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+  .actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    cursor: pointer; border-radius: 11px; padding: 10px 20px; font-size: 14.5px; font-weight: bold;
+    border: 1.5px solid transparent; transition: transform .12s, filter .15s;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 7px;
+  }
+  .btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+  .btn-primary { background: linear-gradient(135deg, #7d56c2, #b85d9c); color: #fff; border-color: var(--pink); }
+  .btn-uninstall { background: #2c234c; color: #ffd0dc; border-color: #9e5674; }
+  .btn-dl { background: #234942; color: #d9fff0; border-color: var(--mint); }
+  .log {
+    margin-top: 18px; background: #120e24; border: 1px solid rgba(130, 112, 198, 0.35);
+    border-radius: 12px; padding: 13px 16px; font-family: Consolas, "SFMono-Regular", monospace;
+    font-size: 13px; line-height: 1.6; color: #d8d2f0; min-height: 68px; white-space: pre-wrap;
+  }
+  .log .ok { color: var(--mint); font-weight: bold; }
+  .log .err { color: #ff8fa8; font-weight: bold; }
+  .log .hl { color: var(--gold); }
+  .foot {
+    margin-top: 16px; display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 10px; font-size: 12.5px; color: var(--muted);
+  }
+  .foot a { color: var(--pink); text-decoration: none; }
+  .foot a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand">
+      <img src="assets/icon.png" alt="MioStagePass" />
+      <div>
+        <h1 id="t-title">MioStagePass v3.0 · 网页一键安装器</h1>
+        <p id="t-sub">无需运行脚本 · 浏览器本地直写 · 自动备份零污染</p>
+      </div>
+    </div>
+    <div class="langs">
+      <button data-l="zh" class="active">简体中文</button>
+      <button data-l="ja">日本語</button>
+      <button data-l="en">English</button>
+    </div>
+  </div>
+
+  <div class="notice" id="t-notice"></div>
+
+  <div class="dropzone" id="dropzone">
+    <div class="icon">📂</div>
+    <h2 id="t-drop-h2">将游戏根目录文件夹拖入此处，或点击下方按钮选择</h2>
+    <p id="t-drop-p">请选择包含 Game.exe（或 bin / www）的游戏文件夹，浏览器将在本地自动完成备份与 MTool_SceneJump.js (v3.0) 注入，全程不上传任何文件。</p>
+    <div class="actions" onclick="event.stopPropagation()">
+      <button class="btn btn-primary" id="btn-install">✦ 选择游戏目录并安装 / 更新 v3.0</button>
+      <button class="btn btn-uninstall" id="btn-uninstall">↺ 一键无损卸载还原</button>
+      <a class="btn btn-dl" id="btn-dl" href="MTool_SceneJump.js" download="MTool_SceneJump.js">⬇ 下载单文件 JS (安卓用)</a>
+    </div>
+  </div>
+
+  <div class="log" id="log"></div>
+
+  <div class="foot">
+    <span id="t-compat">支持 Chrome / Edge 桌面浏览器 (File System Access API) · 适用游戏 ver 1.5.0 ~ 1.5.2+</span>
+    <span><a href="https://github.com/scpsyl/MioStagePass" target="_blank" rel="noopener">GitHub: scpsyl/MioStagePass</a> · MIT License</span>
+  </div>
+</div>
+
+<script>
+const I18N = {
+  zh: {
+    title: "MioStagePass v3.0 · 网页拖拽一键安装器",
+    sub: "免命令行脚本 · 浏览器纯本地直写 · 自动备份无损还原",
+    notice: "💡 <b>原理与隐私安全</b>：本工具使用浏览器原生目录授权接口直接在你本地硬盘写入 <code>MTool_SceneJump.js</code> 并更新 <code>plugins.js</code>（自动备份为 <code>plugins.js.bak_scenejump</code>），<b>零服务器上传，不怕杀毒软件误拦 .bat 脚本</b>。请配合你自备的正版游戏使用。",
+    dropH2: "把游戏根目录文件夹直接拖到这里，或点击按钮选择目录",
+    dropP: "选择包含 Game.exe（或 bin/www）的文件夹即可自动识别。已装旧版可直接点此无缝升级到 v3.0！",
+    btnInstall: "✦ 选择游戏目录并安装 / 升级 v3.0",
+    btnUninstall: "↺ 选择目录并无损卸载",
+    btnDl: "⬇ 仅下载 MTool_SceneJump.js (安卓APK用)",
+    compat: "推荐桌面端 Chrome / Edge 浏览器 · 适用游戏版本 ver 1.5.0 ～ 1.5.2+",
+    readyLog: "等待选择或拖入游戏文件夹…",
+    noApi: "当前浏览器不支持本地目录直写接口（File System Access API）。请使用桌面版 Chrome 或 Edge 打开本页，或下载仓库 Release 压缩包使用 install_scenejump.bat 安装。",
+    fetching: "正在获取最新 MTool_SceneJump.js (v3.0) 源码…",
+    notFound: "未在所选目录（及其 bin/www 子目录）中找到 js/plugins.js！请选择包含 Game.exe 的游戏根目录。",
+    backupDone: "已创建原始备份：js/plugins.js.bak_scenejump",
+    installOk: "✅ 安装 / 升级成功！MioStagePass v3.0 已注入到 js/plugins/MTool_SceneJump.js。\n现在启动 Game.exe 进入任意地图，按 F10（或 Ctrl+J）即可体验五大工作台！",
+    uninstallOk: "✅ 卸载完成！已移除 MTool_SceneJump.js 并还原纯净 js/plugins.js。"
+  },
+  ja: {
+    title: "MioStagePass v3.0 · Web ドラッグ＆ドロップ導入ツール",
+    sub: "バッチ実行不要 ・ ブラウザ完全ローカル処理 ・ 自動バックアップ対応",
+    notice: "💡 <b>安全性について</b>：ブラウザ標準のローカルフォルダアクセス API を使用し、お使いの PC 上で直接 <code>MTool_SceneJump.js</code> の配置と <code>plugins.js</code> の更新（<code>plugins.js.bak_scenejump</code> を自動バックアップ）を行います。<b>外部サーバーへのファイル送信は一切行われません</b>。",
+    dropH2: "ゲームのルートフォルダをここにドロップするか、下のボタンから選択",
+    dropP: "Game.exe（または bin/www）が含まれるフォルダを選択してください。旧版からの v3.0 上書きアップデートにも対応しています。",
+    btnInstall: "✦ ゲームフォルダを選択して v3.0 導入 / 更新",
+    btnUninstall: "↺ アンインストール（元に戻す）",
+    btnDl: "⬇ MTool_SceneJump.js 単体保存 (Android用)",
+    compat: "PC版 Chrome / Edge 推奨 ・ 対応ゲームバージョン ver 1.5.0 ～ 1.5.2+",
+    readyLog: "ゲームフォルダのドロップまたは選択を待っています…",
+    noApi: "お使いのブラウザはフォルダ直接書き込み（File System Access API）に非対応です。PC版 Chrome / Edge で開くか、Release ZIP の install_scenejump.bat をご利用ください。",
+    fetching: "最新の MTool_SceneJump.js (v3.0) を読み込んでいます…",
+    notFound: "選択されたフォルダ内に js/plugins.js が見つかりませんでした。Game.exe があるルートフォルダを選択してください。",
+    backupDone: "元ファイルのバックアップを作成しました：js/plugins.js.bak_scenejump",
+    installOk: "✅ 導入・アップデート完了！MioStagePass v3.0 を js/plugins/MTool_SceneJump.js に書き込みました。\nGame.exe を起動し、マップ上で F10（または Ctrl+J）を押してご利用ください！",
+    uninstallOk: "✅ アンインストール完了！MTool_SceneJump.js を削除し、plugins.js を元の状態に復元しました。"
+  },
+  en: {
+    title: "MioStagePass v3.0 · Browser Drag & Drop Web Patcher",
+    sub: "Zero .bat Scripts · 100% Local Browser Write · Auto-Backup & Clean Restore",
+    notice: "💡 <b>Privacy & How It Works</b>: Uses your browser's native File System Access API to write <code>MTool_SceneJump.js</code> and patch <code>plugins.js</code> (backing up <code>plugins.js.bak_scenejump</code>) directly on your disk. <b>Zero files are ever uploaded</b>. Use with your official copy of the game.",
+    dropH2: "Drag & drop your game root folder here, or click below to browse",
+    dropP: "Pick the folder containing Game.exe (or bin/www). Also upgrades existing v2.x installs cleanly to v3.0!",
+    btnInstall: "✦ Pick Game Folder & Install / Update v3.0",
+    btnUninstall: "↺ Uninstall & Restore Clean Game",
+    btnDl: "⬇ Download MTool_SceneJump.js (For Android APK)",
+    compat: "Requires Desktop Chrome / Edge (File System Access API) · Game ver 1.5.0 ~ 1.5.2+",
+    readyLog: "Waiting for game folder selection or drag-and-drop…",
+    noApi: "Your browser does not support the File System Access API. Please open this page in Desktop Chrome or Edge, or use install_scenejump.bat from the Release ZIP.",
+    fetching: "Loading latest MTool_SceneJump.js (v3.0)…",
+    notFound: "Could not find js/plugins.js inside the selected folder (or bin/www). Please select the root folder containing Game.exe.",
+    backupDone: "Created clean backup: js/plugins.js.bak_scenejump",
+    installOk: "✅ Successfully patched MioStagePass v3.0 into js/plugins/MTool_SceneJump.js!\nLaunch Game.exe, enter any map, and press F10 (or Ctrl+J) to enjoy all 5 workspaces!",
+    uninstallOk: "✅ Uninstalled! Removed MTool_SceneJump.js and restored clean js/plugins.js."
+  }
+};
+
+let curLang = /^ja/i.test(navigator.language) ? "ja" : (/^zh/i.test(navigator.language) ? "zh" : "en");
+const logEl = document.getElementById("log");
+
+function setLog(html) { logEl.innerHTML = html; }
+function applyLang(l) {
+  curLang = I18N[l] ? l : "zh";
+  const t = I18N[curLang];
+  document.querySelectorAll(".langs button").forEach(b => b.classList.toggle("active", b.dataset.l === curLang));
+  document.getElementById("t-title").textContent = t.title;
+  document.getElementById("t-sub").textContent = t.sub;
+  document.getElementById("t-notice").innerHTML = t.notice;
+  document.getElementById("t-drop-h2").textContent = t.dropH2;
+  document.getElementById("t-drop-p").textContent = t.dropP;
+  document.getElementById("btn-install").textContent = t.btnInstall;
+  document.getElementById("btn-uninstall").textContent = t.btnUninstall;
+  document.getElementById("btn-dl").textContent = t.btnDl;
+  document.getElementById("t-compat").textContent = t.compat;
+  setLog(t.readyLog);
+}
+document.querySelectorAll(".langs button").forEach(b => b.onclick = () => applyLang(b.dataset.l));
+applyLang(curLang);
+
+async function getSubDir(dirHandle, parts) {
+  let cur = dirHandle;
+  for (const p of parts) {
+    try { cur = await cur.getDirectoryHandle(p, { create: false }); }
+    catch (e) { return null; }
+  }
+  return cur;
+}
+
+async function resolveJsDir(rootHandle) {
+  const candidates = [
+    ["bin", "www", "js"],
+    ["www", "js"],
+    ["js"]
+  ];
+  for (const pathParts of candidates) {
+    const jsDir = await getSubDir(rootHandle, pathParts);
+    if (!jsDir) continue;
+    try {
+      await jsDir.getFileHandle("plugins.js", { create: false });
+      return { jsDir, relPrefix: pathParts.join("/") };
+    } catch (e) {}
+  }
+  return null;
+}
+
+async function fetchPluginSource() {
+  const urls = [
+    "./MTool_SceneJump.js",
+    "https://raw.githubusercontent.com/scpsyl/MioStagePass/main/MTool_SceneJump.js"
+  ];
+  for (const u of urls) {
+    try {
+      const r = await fetch(u, { cache: "no-cache" });
+      if (r.ok) {
+        const txt = await r.text();
+        if (txt.includes("window.SceneJump")) return txt;
+      }
+    } catch (e) {}
+  }
+  throw new Error("Could not fetch MTool_SceneJump.js");
+}
+
+async function writeTextFile(dirHandle, fileName, content) {
+  const fh = await dirHandle.getFileHandle(fileName, { create: true });
+  const w = await fh.createWritable();
+  await w.write(content);
+  await w.close();
+}
+
+async function runPatch(dirHandle, uninstall = false) {
+  const t = I18N[curLang];
+  try {
+    const perm = await dirHandle.requestPermission({ mode: "readwrite" });
+    if (perm !== "granted") return;
+
+    const found = await resolveJsDir(dirHandle);
+    if (!found) {
+      setLog(`<span class="err">${t.notFound}</span>`);
+      return;
+    }
+    const { jsDir, relPrefix } = found;
+    const pluginsFh = await jsDir.getFileHandle("plugins.js", { create: false });
+    let pluginsText = await (await pluginsFh.getFile()).text();
+
+    let logs = [`<span class="hl">📂 [${dirHandle.name}/${relPrefix}]</span>`];
+
+    // Backup plugins.js if backup does not exist yet
+    let hasBackup = true;
+    try { await jsDir.getFileHandle("plugins.js.bak_scenejump", { create: false }); }
+    catch (e) { hasBackup = false; }
+    if (!hasBackup) {
+      await writeTextFile(jsDir, "plugins.js.bak_scenejump", pluginsText);
+      logs.push(t.backupDone);
+    }
+
+    const pattern = /,\s*\r?\n?\{"name":"MTool_SceneJump"[^\r\n]*?\}\}/g;
+    pluginsText = pluginsText.replace(pattern, "");
+
+    const pluginsSubDir = await jsDir.getDirectoryHandle("plugins", { create: true });
+
+    if (uninstall) {
+      await writeTextFile(jsDir, "plugins.js", pluginsText);
+      try { await pluginsSubDir.removeEntry("MTool_SceneJump.js"); } catch (e) {}
+      logs.push(`<span class="ok">${t.uninstallOk}</span>`);
+      setLog(logs.join("\n"));
+      return;
+    }
+
+    logs.push(t.fetching);
+    setLog(logs.join("\n"));
+    const pluginSrc = await fetchPluginSource();
+
+    await writeTextFile(pluginsSubDir, "MTool_SceneJump.js", pluginSrc);
+
+    const entry = '{"name":"MTool_SceneJump","status":true,"description":"[MioStagePass v3.0] All-Scene Sandbox Pass, Home/Abyss QoL & Clean Gallery (CN/JP/EN)","parameters":{}}';
+    const idx = pluginsText.lastIndexOf("];");
+    if (idx < 0) throw new Error('Invalid plugins.js format (missing "];")');
+    const head = pluginsText.slice(0, idx).trimEnd();
+    const updatedPlugins = head + ",\n" + entry + "\n" + pluginsText.slice(idx);
+    await writeTextFile(jsDir, "plugins.js", updatedPlugins);
+
+    logs.push(`<span class="ok">${t.installOk}</span>`);
+    setLog(logs.join("\n"));
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
+    setLog(`<span class="err">Error: ${String(err && err.message || err)}</span>`);
+  }
+}
+
+async function pickAndRun(uninstall) {
+  const t = I18N[curLang];
+  if (typeof window.showDirectoryPicker !== "function") {
+    setLog(`<span class="err">${t.noApi}</span>`);
+    return;
+  }
+  try {
+    const dir = await window.showDirectoryPicker({ mode: "readwrite" });
+    await runPatch(dir, uninstall);
+  } catch (e) {
+    if (e && e.name !== "AbortError") setLog(`<span class="err">${String(e)}</span>`);
+  }
+}
+
+document.getElementById("btn-install").onclick = () => pickAndRun(false);
+document.getElementById("btn-uninstall").onclick = () => pickAndRun(true);
+document.getElementById("dropzone").onclick = () => pickAndRun(false);
+
+const dz = document.getElementById("dropzone");
+dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("dragover"); });
+dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+dz.addEventListener("drop", async e => {
+  e.preventDefault();
+  dz.classList.remove("dragover");
+  const t = I18N[curLang];
+  const item = e.dataTransfer && e.dataTransfer.items && e.dataTransfer.items[0];
+  if (!item || typeof item.getAsFileSystemHandle !== "function") {
+    setLog(`<span class="err">${t.noApi}</span>`);
+    return;
+  }
+  const handle = await item.getAsFileSystemHandle();
+  if (handle && handle.kind === "directory") {
+    await runPatch(handle, false);
+  } else {
+    setLog(`<span class="err">${t.notFound}</span>`);
+  }
+});
+</script>
+</body>
+</html>
