@@ -41,6 +41,25 @@
 
 ---
 
+## 🖼️ インターフェース＆モバイル画面プレビュー
+
+### 1. v3.0 新ワークスペース（育成・深淵アシスト・アイテム箱）＆ Web 導入ツール
+<div align="center">
+  <img src="assets/preview-workspaces.png" width="100%" alt="MioStagePass v3.0 Workspaces & Web Patcher" />
+</div>
+
+### 2. 日本語・中国語・英語ネイティブ UI ＋ 公式 14 言語連動
+<div align="center">
+  <img src="assets/preview-i18n.png" width="100%" alt="Multilingual UI Preview" />
+</div>
+
+### 3. Android タッチボタン・3本指ジェスチャー・横画面コンパクト表示
+<div align="center">
+  <img src="assets/preview-android.png" width="100%" alt="Android Mobile Preview" />
+</div>
+
+---
+
 ## 🚀 導入ガイド（正規品ゲームをご用意ください）
 
 ### 方法 A：🌐 ブラウザでドラッグ＆ドロップ導入（Web Patcher・バッチ不要）

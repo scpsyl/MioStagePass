@@ -43,12 +43,17 @@
 
 ## 🖼️ Interface Showcase
 
-### 1. Native Multilingual UI (English / Japanese / Chinese + 14 Official Locales)
+### 1. v3.0 QoL Workspaces & Browser Drag-and-Drop Web Patcher
+<div align="center">
+  <img src="assets/preview-workspaces.png" width="100%" alt="MioStagePass v3.0 Workspaces & Web Patcher" />
+</div>
+
+### 2. Native Multilingual UI (English / Japanese / Chinese + 14 Official Locales)
 <div align="center">
   <img src="assets/preview-i18n.png" width="100%" alt="Multilingual UI Preview" />
 </div>
 
-### 2. Android Touch Capsule, 3-Finger Tap & Compact Landscape Layout
+### 3. Android Touch Capsule, 3-Finger Tap & Compact Landscape Layout
 <div align="center">
   <img src="assets/preview-android.png" width="100%" alt="Android Mobile Preview" />
 </div>

@@ -43,12 +43,17 @@
 
 ## 🖼️ 界面与多端预览
 
-### 1. 中 / 日 / 英三语原生界面 + 官方 14 语言自动联动
+### 1. v3.0 新增工作台与浏览器拖拽一键安装器一览
+<div align="center">
+  <img src="assets/preview-workspaces.png" width="100%" alt="MioStagePass v3.0 Workspaces & Web Patcher" />
+</div>
+
+### 2. 中 / 日 / 英三语原生界面 + 官方 14 语言自动联动
 <div align="center">
   <img src="assets/preview-i18n.png" width="100%" alt="Multilingual UI Preview" />
 </div>
 
-### 2. Android 触屏悬浮球、三指手势与横屏紧凑布局
+### 3. Android 触屏悬浮球、三指手势与横屏紧凑布局
 <div align="center">
   <img src="assets/preview-android.png" width="100%" alt="Android Mobile Preview" />
 </div>

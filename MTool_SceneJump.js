@@ -3325,7 +3325,7 @@ const CSS = `
 }
 `;
 
-const SENSITIVE_RE = /口交|本番|肉棒|自慰|射精|颜射|中出|内射|骑乘|后庭|乳交|胖次|内裤|内衣|偷窥|偷看|色色|色诱|发情|夜袭|成人录像|欧派|摸胸|揉胸|裸|脱衣|脱下|脱睡衣|开腿|洗澡水|下体|嘘嘘|小便|恶作剧|小黄本|掐脖|口腔H|死库水|走光|透视|羞耻|フェラ|オナニー|パイズリ|騎乗位|アナル|中出し|パンツ|下着|覗き|えっち|発情|夜這い|おっぱい|胸|脱衣|おしっこ|イタズラ|薄い本|スク水|羞恥|OralH|PantyH|ShowPanty|PeeWatch|Blowjob|Masturbat|Cum|Creampie|Anal|Cowgirl|Paizuri|Panties|Panty|Undress|Seduction|Night Raid|Naughty|Adult Video|Lewd|Pee|Grope|Strip|Swimsuit/i;
+const SENSITIVE_RE = /口交|本番|肉棒|自慰|射精|颜射|中出|内射|骑乘|后庭|乳交|胖次|内裤|内衣|偷窥|偷看|色色|色诱|发情|夜袭|成人录像|假阳具|触手|百合|同人本|欧派|摸胸|揉胸|裸|脱衣|脱下|脱睡衣|开腿|洗澡水|下体|嘘嘘|小便|恶作剧|小黄本|掐脖|口腔H|死库水|走光|透视|羞耻|フェラ|オナニー|パイズリ|騎乗位|アナル|中出し|パンツ|下着|覗き|えっち|発情|夜這い|ディルド|同人誌|おっぱい|胸|脱衣|おしっこ|イタズラ|薄い本|スク水|羞恥|OralH|PantyH|ShowPanty|PeeWatch|Blowjob|Masturbat|Cum|Creampie|Anal|Cowgirl|Paizuri|Panties|Panty|Undress|Seduction|Night Raid|Naughty|Adult Video|Tentacle|Dildo|Doujin|Lewd|Pee|Grope|Strip|Swimsuit/i;
 try { SJ.streamSafe = localStorage.getItem("sj_stream_safe") === "1"; } catch (e) { SJ.streamSafe = false; }
 SJ.setStreamSafe = function(v){
 	SJ.streamSafe = !!v;
@@ -3456,7 +3456,7 @@ SJ.open = async function(initialTab){
 			b.className = "sj-nav-btn" + (_curWorkspace === id ? " active" : "");
 			b.dataset.ws = id;
 			b.textContent = id === "scenes" ? t3.nav.scenes(items.length || 102) : t3.nav[id];
-			b.onclick = () => { _curWorkspace = id; _recordingHotkey = false; syncChromeText(); render(); };
+			b.onclick = () => { const changed = _curWorkspace !== id; _curWorkspace = id; _recordingHotkey = false; syncChromeText(); render(); if (changed) bodyEl.scrollTop = 0; };
 			navEl.appendChild(b);
 		}
 	}
@@ -3871,8 +3871,10 @@ SJ.open = async function(initialTab){
 			}
 			const b = document.createElement("button");
 			b.className = "sj-supply-btn";
-			const dispNm = (SJ.streamSafe && SENSITIVE_RE.test(nm)) ? maskLen(nm, 8) : nm;
-			b.innerHTML = `<span>${escapeHtml(dispNm)}</span><em>×${cnt}</em>`;
+			const isMask = SJ.streamSafe && SENSITIVE_RE.test(nm);
+			b.innerHTML = isMask
+				? `<span class="sj-masked">${escapeHtml(maskLen(nm, 8))}</span><em>×${cnt}</em>`
+				: `<span>${escapeHtml(nm)}</span><em>×${cnt}</em>`;
 			b.onclick = () => {
 				$gameParty.gainItem(obj, 1, false);
 				SJ.toast(t3.toastAdded(nm, 1));
